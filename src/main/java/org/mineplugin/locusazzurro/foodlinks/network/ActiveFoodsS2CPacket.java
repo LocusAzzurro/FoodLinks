@@ -28,6 +28,9 @@ public class ActiveFoodsS2CPacket {
     }
 
     void handle(Supplier<NetworkEvent.Context> ctx) {
-        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientActiveFoodsData.setFoods(foods)));
+        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
+            ClientActiveFoodsData.setFoods(List.copyOf(foods));
+            ctx.get().setPacketHandled(true);
+        }));
     }
 }

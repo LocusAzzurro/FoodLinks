@@ -2,9 +2,6 @@ package org.mineplugin.locusazzurro.foodlinks.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
@@ -23,7 +20,6 @@ public class ActiveFoodsOverlay {
     private static final int SLOT_H = 16;
 
     public static final IGuiOverlay GUI_OVERLAY = (((gui, guiGraphics, partialTick, screenWidth, screenHeight) -> {
-        if (Minecraft.getInstance().screen instanceof ChatScreen) return;
         List<ActiveFoodEntry> foods = ClientActiveFoodsData.getFoods();
         if (foods.isEmpty()) return;
 
@@ -32,8 +28,14 @@ public class ActiveFoodsOverlay {
         int y = screenHeight - 8;
 
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        guiGraphics.pose().pushPose();
+        guiGraphics.pose().translate(0, 0, 60);
+
         for (int i = 0; i < foods.size(); i++){
             RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+
             ItemStack item = foods.get(i).getFoodItem().getDefaultInstance();
             int yOffset = y - (i + 1) * 18;
             PoseStack pose = guiGraphics.pose();
@@ -67,6 +69,9 @@ public class ActiveFoodsOverlay {
             if (alpha(utiColor) > 0) guiGraphics.blit(SLOT_FILLED, x + 18 + 21, yOffset, 0, 0, SLOT_W, SLOT_H, SLOT_W, SLOT_H);
 
         }
+
+        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+        guiGraphics.pose().popPose();
 
     }));
 
