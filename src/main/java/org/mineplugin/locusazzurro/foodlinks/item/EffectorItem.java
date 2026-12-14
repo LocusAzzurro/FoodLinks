@@ -1,10 +1,16 @@
 package org.mineplugin.locusazzurro.foodlinks.item;
 
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraftforge.registries.ForgeRegistries;
 
+import java.util.Objects;
 import java.util.function.Consumer;
 
 public class EffectorItem extends Item {
@@ -15,11 +21,18 @@ public class EffectorItem extends Item {
     // Effectors are never held by players; they only show up as recipe outputs in recipe viewers, so reusing
     // the effect icon tells the player which effect a recipe activates without drawing new textures.
     private final MobEffect iconEffect;
+    // Amplifier of iconEffect, shown as the level in the activation and fade messages
+    private final int iconAmplifier;
 
     public EffectorItem(Consumer<Player> effects, MobEffect iconEffect) {
+        this(effects, iconEffect, 0);
+    }
+
+    public EffectorItem(Consumer<Player> effects, MobEffect iconEffect, int iconAmplifier) {
         super(new Properties());
         this.effects = effects;
         this.iconEffect = iconEffect;
+        this.iconAmplifier = iconAmplifier;
     }
 
     public void applyEffect(Player player){
@@ -30,8 +43,27 @@ public class EffectorItem extends Item {
         return iconEffect;
     }
 
+    /**
+     * Chat message for when this effector's combo starts ({@code apply}) or stops matching.
+     * The flavor line is looked up per effect, as {@code foodlinks.message.<apply|fade>.<namespace>.<path>}
+     * (for example {@code foodlinks.message.apply.minecraft.speed}), so both levels of an effect share one line.
+     * Its {@code %s} is the effect name, drawn in the effect's own color (struck through when fading);
+     * the line itself is gray italic. Effects without a line of their own fall back to a generic English one.
+     */
+    public Component getMessage(boolean apply){
+        ResourceLocation effectId = Objects.requireNonNull(ForgeRegistries.MOB_EFFECTS.getKey(iconEffect));
+        MutableComponent name = Component.translatable(iconEffect.getDescriptionId());
+        // Vanilla style: no numeral for level I, "II" and up from potion.potency.<amplifier>
+        if (iconAmplifier > 0) name.append(" ").append(Component.translatable("potion.potency." + iconAmplifier));
+        name.withStyle(style -> style.withColor(iconEffect.getColor()).withItalic(false).withStrikethrough(!apply));
+
+        String key = "foodlinks.message." + (apply ? "apply." : "fade.") + effectId.getNamespace() + "." + effectId.getPath();
+        String fallback = apply ? "[%s] You feel energized by some aura..." : "[%s] You feel some aura fading...";
+        return Component.translatableWithFallback(key, fallback, name).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC);
+    }
+
     public static EffectorItem withEffect(MobEffect effect, int amplifier){
-        return new EffectorItem(player -> player.addEffect(new MobEffectInstance(effect, DEFAULT_DURATION, amplifier, true, true)), effect);
+        return new EffectorItem(player -> player.addEffect(new MobEffectInstance(effect, DEFAULT_DURATION, amplifier, true, true)), effect, amplifier);
     }
 
     // The first effect doubles as the icon when several effects are applied at once.

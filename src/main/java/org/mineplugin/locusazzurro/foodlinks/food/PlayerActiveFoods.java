@@ -3,7 +3,6 @@ package org.mineplugin.locusazzurro.foodlinks.food;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
@@ -140,11 +139,15 @@ public class PlayerActiveFoods {
             List<EffectorRecipe> recipes = level.getRecipeManager().getRecipesFor(RecipeRegistry.EFFECTOR.get(), new SimpleContainer(itemStacks), level);
             Set<Item> newEffectorItems = Set.copyOf(recipes.stream().map(recipe -> recipe.getResultItem(level.registryAccess()).getItem()).toList());
 
-            boolean isEffectFade = !newEffectorItems.containsAll(activeEffects);
-            boolean isEffectApply = !activeEffects.containsAll(newEffectorItems);
-
-            if (isEffectFade) player.sendSystemMessage(Component.translatable("foodlinks.message.effect_fade"));
-            if (isEffectApply) player.sendSystemMessage(Component.translatable("foodlinks.message.effect_apply"));
+            // One message per effect that stops or starts matching, naming the effect (see EffectorItem.getMessage)
+            for (Item effect : activeEffects){
+                if (!newEffectorItems.contains(effect) && effect instanceof EffectorItem effectorItem)
+                    player.sendSystemMessage(effectorItem.getMessage(false));
+            }
+            for (Item effect : newEffectorItems){
+                if (!activeEffects.contains(effect) && effect instanceof EffectorItem effectorItem)
+                    player.sendSystemMessage(effectorItem.getMessage(true));
+            }
 
             // Copy into a mutable set: Set.copyOf is immutable, and clearEffects() / addEffect() / removeEffect() modify it
             this.activeEffects = new HashSet<>(newEffectorItems);
