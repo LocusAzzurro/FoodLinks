@@ -146,7 +146,8 @@ public class PlayerActiveFoods {
             if (isEffectFade) player.sendSystemMessage(Component.translatable("foodlinks.message.effect_fade"));
             if (isEffectApply) player.sendSystemMessage(Component.translatable("foodlinks.message.effect_apply"));
 
-            this.activeEffects = newEffectorItems;
+            // Copy into a mutable set: Set.copyOf is immutable, and clearEffects() / addEffect() / removeEffect() modify it
+            this.activeEffects = new HashSet<>(newEffectorItems);
 
             this.activeEffects.forEach(effect -> {
                 if (effect instanceof EffectorItem effectorItem) effectorItem.applyEffect(player);
