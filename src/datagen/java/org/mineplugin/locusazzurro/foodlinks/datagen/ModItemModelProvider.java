@@ -25,6 +25,9 @@ public class ModItemModelProvider extends ItemModelProvider {
     protected void registerModels() {
         ItemRegistry.ITEMS.getEntries().forEach(item -> {
             if (item.get() instanceof EffectorItem effector) effectorItem(item, effector);
+            // Debug items have no texture of their own; they borrow vanilla icons
+            else if (item == ItemRegistry.DEBUG_CLEAR_SLOTS) vanillaIconItem(item, "barrier");
+            else if (item == ItemRegistry.WILDCARD_ITEM) vanillaIconItem(item, "structure_void");
             // Other items only get a model once their own texture exists; singleTexture throws on a missing texture.
             else if (existingFileHelper.exists(itemTexture(item), TEXTURE)) generatedItem(item);
         });
@@ -32,6 +35,10 @@ public class ModItemModelProvider extends ItemModelProvider {
 
     private ItemModelBuilder generatedItem(RegistryObject<Item> item){
         return singleTexture(name(item.get()), mcLoc("item/generated"), "layer0", itemTexture(item));
+    }
+
+    private ItemModelBuilder vanillaIconItem(RegistryObject<Item> item, String vanillaItem){
+        return singleTexture(name(item.get()), mcLoc("item/generated"), "layer0", mcLoc("item/" + vanillaItem));
     }
 
     // Effectors reuse the icon of the effect they activate, e.g. minecraft:mob_effect/speed.

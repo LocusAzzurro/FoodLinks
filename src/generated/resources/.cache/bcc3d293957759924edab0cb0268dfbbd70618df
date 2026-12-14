@@ -1,4 +1,5 @@
-// 1.20.1	2026-12-14T19:36:51.1745385	Item Models: foodlinks
+// 1.20.1	2026-12-14T22:12:02.9112082	Item Models: foodlinks
+65c1d03dfa1df874200d3ed6e7d8b984496a8187 assets/foodlinks/models/item/clear_slots.json
 97c34674c1d0c941fb01a0a5153d289dae477d8e assets/foodlinks/models/item/effector_fatigue_1.json
 97c34674c1d0c941fb01a0a5153d289dae477d8e assets/foodlinks/models/item/effector_fatigue_2.json
 de572e246dc61f6a354724c17e139973b5c11682 assets/foodlinks/models/item/effector_fire_resistance.json
@@ -22,3 +23,4 @@ d3262261a812963d26072b3c67c86ee5896ddc69 assets/foodlinks/models/item/effector_r
 164702cc5cc0afa524710ae7695c740c29c27d5a assets/foodlinks/models/item/effector_water_breathing.json
 18a79246de9577797b8d31e9e6181609158085a8 assets/foodlinks/models/item/effector_weakness_1.json
 18a79246de9577797b8d31e9e6181609158085a8 assets/foodlinks/models/item/effector_weakness_2.json
+a66b0085bf68d3b9d5cfe0c66f48cc365997236f assets/foodlinks/models/item/wildcard.json
