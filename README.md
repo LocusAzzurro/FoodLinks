@@ -1,21 +1,167 @@
-# ForgeTemplate
+# FoodLinks
 
-A simple template based off of the [MDK](https://github.com/MinecraftForge/MinecraftForge/tree/1.19.x/mdk) that I use to create new projects quicker by extracting all mod-related info to `gradle.properties`.
-**This does not do the work for you.** It only makes the initial Gradle setup easier and less tedious.
+FoodLinks is a Minecraft 1.20.1 Forge mod that grants status effects based on the combination of foods a player has eaten recently. It was written for the **MC Meshi** modpack, where it replaces potion brewing as the source of status effects, but it runs on its own and all of its food-to-effect links are data-driven through item tags and recipes.
 
-## Setting up
-* Open up `gradle.properties` and change all the necessary properties
-* Rename the main package to be the same as `mod_base_package` in the properties file, e.g. `com.example.examplemod`
+- Mod ID: `foodlinks`
+- Version: 0.13
+- Minecraft 1.20.1, Forge 47.3.0 or newer
 
-### Using mixins?
-* Delete `build.gradle`
-* Rename `mixinbuild.gradle` to `build.gradle`
-* Rename `examplemod.mixins.json` to start with your mod id
-* Add mixins under the `mixin` package inside your main package, e.g. `com.example.examplemod.mixin`
+## How it works
 
-### Not using mixins?
-* Delete `mixinbuild.gradle`
-* Delete `src/main/resources/examplemod.mixins.json`
-* Remove `mixin_version` from `gradle.properties`
+### Active food slots
 
-Finally, import into your IDE of choice.
+Each player has a short list of **active foods**, shown at the bottom-left of the HUD. Every time the player finishes eating an edible item, it enters the list:
+
+- The list holds **3 slots**. (The code supports 3 to 5 and stores the count per player, but nothing in the mod changes it yet, so every player has 3.)
+- Each entry has a number of **charges**: `nutrition × slot count` (so `nutrition × 3`).
+- Eating a food that is already in the list does not take a new slot. It adds the same amount again, capped at twice the base value (`2 × nutrition × slot count`).
+- Eating a new food when the list is full removes the entry with the fewest charges.
+- Foods in the `foodlinks:effector_skip` item tag are ignored entirely.
+
+### Charges drain with hunger
+
+On every tick in which the player's hunger bar drops, each entry loses one charge. An entry that reaches 0 charges leaves the list. Because charges are `nutrition × slot count`, a food runs out after roughly the hunger it restores times the number of slots, so a player who re-eats each food as it runs out keeps the hunger bar and the list in step.
+
+The list survives dimension changes and logging out. It is cleared on death.
+
+### Effects come from combinations
+
+Every 10 seconds (200 ticks), and right after the player eats, the mod checks the active foods against all recipes of type `foodlinks:effector`. Each matching recipe gives one **effector**, and each effector applies its status effect for 20 seconds (ambient, with particles). Since the check repeats every 10 seconds, an effect stays up for as long as its combination is in the list, and wears off within 20 seconds after the combination breaks.
+
+A recipe matches when every one of its ingredients is matched by a different active food. Slots the recipe does not mention can hold anything. Because each food occupies only one slot, a recipe that lists the same tag three times needs three **different** foods from that tag.
+
+When an effect starts or stops, the player gets a chat message naming the effect (in the effect's color, struck through when it fades) with a flavor line, for example *"[Speed] Your stride lightens; the road ahead seems shorter."* Flavor lines are translatable per effect (see [Translations](#translations)).
+
+### Built-in effectors
+
+The mod ships 23 effector recipes. Each one needs the listed number of foods from its tag:
+
+| Group | Effect | Recipe | Foods needed | Tag |
+| --- | --- | --- | --- | --- |
+| AGI | Speed I / II | `effector_speed_1` / `_2` | 2 / 4 | `foodlinks:speed_effectors` |
+| AGI | Jump Boost I / II | `effector_jump_1` / `_2` | 2 / 4 | `foodlinks:jump_effectors` |
+| AGI | Slowness I / II | `effector_slowness_1` / `_2` | 2 / 4 | `foodlinks:slowness_effectors` |
+| STR | Strength I / II | `effector_strength_1` / `_2` | 3 / 3 | `foodlinks:strength_effectors_1` / `_2` |
+| STR | Weakness I / II | `effector_weakness_1` / `_2` | 3 / 3 | `foodlinks:weakness_effectors_1` / `_2` |
+| STR | Haste I / II | `effector_haste_1` / `_2` | 3 / 3 | `foodlinks:haste_effectors_1` / `_2` |
+| STR | Mining Fatigue I / II | `effector_fatigue_1` / `_2` | 3 / 3 | `foodlinks:fatigue_effectors_1` / `_2` |
+| DEF | Resistance I / II | `effector_resistance_1` / `_2` | 3 / 3 | `foodlinks:resistance_effectors_1` / `_2` |
+| DEF | Regeneration I / II | `effector_regeneration_1` / `_2` | 3 / 3 | `foodlinks:regeneration_effectors_1` / `_2` |
+| DEF | Health Boost I / II | `effector_health_1` / `_2` | 3 / 3 | `foodlinks:health_effectors_1` / `_2` |
+| UTI | Night Vision | `effector_night_vision` | 3 | `foodlinks:night_vision_effectors` |
+| UTI | Water Breathing | `effector_water_breathing` | 3 | `foodlinks:water_breathing_effectors` |
+| UTI | Fire Resistance | `effector_fire_resistance` | 3 | `foodlinks:fire_resistance_effectors` |
+
+Out of the box the tags are empty, except `foodlinks:speed_effectors`, which contains `minecraft:melon_slice`. A modpack is expected to fill them (see [For pack makers](#for-pack-makers)).
+
+The four groups (AGI, STR, DEF, UTI) are the four colored bars drawn next to each food in the HUD. A bar lights up in the effect's color when the food is in one of that group's tags (the level I tags for STR and DEF).
+
+### Nourishment costs hunger when you take damage
+
+Farmer's Delight's **Nourishment** effect stops hunger from dropping, which would also freeze the charges. While a player has Nourishment, damage takes hunger directly instead: **1 hunger point per `max(1, maxHP / 20)` damage** (1 per HP at 20 max HP), using the final damage after armor and other mods. Smaller hits add up until they reach a whole point. Every active food loses the same number of charges. An empty hunger bar cannot drop further.
+
+This only applies when Farmer's Delight is installed; the effect is looked up by ID (`farmersdelight:nourishment`), so FoodLinks has no hard dependency on it.
+
+### Natural regeneration scales with max HP
+
+A mixin into vanilla `FoodData.tick` multiplies the two natural healing calls (saturation regeneration when the hunger bar is full, and slow regeneration at 18 hunger or more) by `maxHP / 20` when max HP is above 20. A player with 40 max HP heals 2 HP per regen tick instead of 1, so a larger health pool refills in the same time. The exhaustion each heal costs is unchanged. Other healing (the Regeneration effect, instant health, and so on) is not affected.
+
+### Brewing is disabled
+
+FoodLinks cancels every brewing stand brew and turns the potions in the stand into Mundane Potions, so status effects come from food instead.
+
+### Debug items
+
+Neither item is in a creative tab; get them with `/give` or a recipe viewer.
+
+- `foodlinks:clear_slots` (barrier icon): right-click to clear your active foods and effects.
+- `foodlinks:wildcard` (structure void icon): an ingredient placeholder that matches any slot in an effector recipe.
+
+The `foodlinks:effector_*` items are recipe outputs only. They use the effect's own icon so recipe viewers show which effect a combination activates.
+
+## Configuration
+
+FoodLinks has no config file. Everything a pack can change is data: the item tags and effector recipes below, and the translation keys.
+
+## For pack makers
+
+All of this is plain datapack content, so it works from a datapack, KubeJS's `data/` folder, or any other datapack loader.
+
+### Give a food an effect
+
+Add it to the matching tag, for example `data/foodlinks/tags/items/haste_effectors_1.json`:
+
+```json
+{
+  "replace": false,
+  "values": [
+    "farmersdelight:beef_stew",
+    "#c:cooked_meats"
+  ]
+}
+```
+
+### Exclude a food
+
+Foods in `foodlinks:effector_skip` never enter the active list, so eating them neither takes a slot nor changes effects.
+
+### Write or replace an effector recipe
+
+Recipes live in `data/<namespace>/recipes/` and use type `foodlinks:effector`. `items` takes 1 to 5 ingredients (vanilla ingredient syntax: `item` or `tag`), and `result` must be an effector item:
+
+```json
+{
+  "type": "foodlinks:effector",
+  "items": [
+    { "tag": "foodlinks:haste_effectors_1" },
+    { "tag": "foodlinks:haste_effectors_1" },
+    { "item": "minecraft:golden_carrot" }
+  ],
+  "result": { "item": "foodlinks:effector_haste_1" }
+}
+```
+
+To change a built-in combination, override the recipe at the same ID (for example `data/foodlinks/recipes/effector_speed_1.json`). Since only 3 slots exist, a recipe with 4 or 5 ingredients that are not wildcards can never match at the current slot count; this applies to the built-in `_2` recipes for Speed, Jump Boost and Slowness.
+
+New effects need new effector items, which means code (`ItemRegistry`).
+
+### Translations
+
+- Item names: `item.foodlinks.effector_<name>` (shown in recipe viewers).
+- Chat lines: `foodlinks.message.apply.<namespace>.<path>` and `foodlinks.message.fade.<namespace>.<path>`, keyed by the effect's registry ID, for example `foodlinks.message.apply.minecraft.speed`. `%s` is replaced by the colored effect name. Effects without a line fall back to a generic English message.
+
+The mod ships `en_us` and `zh_cn`.
+
+## Dependencies
+
+- Minecraft 1.20.1, Forge 47.3.0 or newer.
+- Optional: [Farmer's Delight](https://www.curseforge.com/minecraft/mc-mods/farmers-delight), for the Nourishment damage rule.
+
+## Building
+
+Requires JDK 17 (newer JDKs will not run this ForgeGradle setup). Point Gradle at it if it is not your default Java:
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-17.0.5.8-hotspot"
+.\gradlew.bat build
+```
+
+The jar is written to `build/libs/food_links-1.20.1-<version>.jar`. Note the two IDs: Gradle's `mod_id` property (`food_links`) only names the jar, while the runtime mod ID is `foodlinks` (in `FoodLinks.MODID` and `mods.toml`). Item models are generated with `.\gradlew.bat runData` into `src/generated/resources/`.
+
+In MC Meshi the built jar goes into the instance's `import/mods/` and is listed in `mods.csv` as `local_jar`.
+
+## License
+
+All Rights Reserved (as declared in `gradle.properties` / `mods.toml`). The repository has no separate LICENSE file.
+
+## 中文简介
+
+FoodLinks（食物链接）是 MC Meshi 整合包的自制模组：根据玩家最近吃过的食物组合给予状态效果，取代酿造台。
+
+- **活跃食物栏**：玩家有 3 个活跃食物栏位，显示在屏幕左下角。吃下的食物进入栏位，获得 `饱食度 × 栏位数` 点充能；重复吃同一种食物会叠加充能，上限为基础值的 2 倍；栏位已满时，充能最少的食物被挤出。
+- **充能消耗**：饥饿值每下降一次，每个食物扣 1 点充能，归零即离开栏位。死亡时清空栏位。
+- **组合触发效果**：栏位中的食物满足某个“效果配方”（`foodlinks:effector` 类型，基于物品标签）时，获得对应状态效果，每 10 秒刷新一次，持续 20 秒。效果开始或消失时，聊天栏会显示带效果名称的提示语。
+- **滋养效果**（农夫乐事）：拥有滋养时饥饿值不会自然下降，因此受到伤害会直接扣除饥饿值（每 `最大生命值 / 20` 点伤害扣 1 点）。
+- **自然回血随最大生命值放大**：饱和回血和慢速回血的回复量乘以 `最大生命值 / 20`，生命上限越高，回满所需时间不变。
+- **禁用酿造**：酿造台无法酿药，药水会变为“平凡的药水”。
+- 整合包作者只需修改 `data/foodlinks/tags/items/` 下的物品标签即可为食物添加效果，无需配置文件。
