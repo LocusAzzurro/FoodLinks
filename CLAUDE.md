@@ -1,0 +1,61 @@
+# FoodLinks: agent notes
+
+In-house Forge 1.20.1 mod for the MC Meshi pack (food-combo status effects, no brewing, HP-scaled regen). Player-facing behaviour, the effector table and datapack usage are in `README.md`; this file is the code map, formulas and pitfalls, so the mod does not need re-analysing each session.
+
+Persona, communication style and pack-wide rules: the instance `CLAUDE.md` at `%LOCALAPPDATA%\Trident\instances\mc_meshi_dev\CLAUDE.md`. Read it first.
+
+## Code map (`src/main/java/org/mineplugin/locusazzurro/foodlinks/`)
+
+| File | Role |
+| --- | --- |
+| `FoodLinks.java` | `MODID = "foodlinks"`; registers items, recipe type, serializer |
+| `food/PlayerActiveFoods.java` | The player capability **and** its Forge event handlers (eat, player tick, damage, join). Charges, slots, effect checks, NBT |
+| `food/ActiveFoodEntry.java` | One slot: item + charges; sorts by charges |
+| `food/EffectorTags.java` | All `foodlinks:*_effectors*` tag keys and `effector_skip` |
+| `capability/PlayerActiveFoodsProvider.java` | Capability provider / NBT serializer |
+| `event/CommonEventHandler.java` | Attach capability, copy on clone (clear list on death), brewing cancel (`PotionBrewEvent.Pre` → Mundane) |
+| `recipe/EffectorRecipe.java` | `foodlinks:effector` recipe: 1–5 ingredients, unused slots padded with wildcard predicates, matched with `RecipeMatcher.findMatches` |
+| `item/EffectorItem.java` | Effector outputs: applies effect (20 s, ambient), icon effect, chat message keys |
+| `item/ClearFoodListItem.java` | `clear_slots` debug item |
+| `registry/ItemRegistry.java` | All items (`clear_slots`, `wildcard`, 23 effectors) |
+| `mixin/FoodDataMixin.java` | Redirects both `Player.heal` calls in `FoodData.tick` |
+| `network/` | `ActiveFoodsS2CPacket` syncs the list to the client |
+| `client/` | `ActiveFoodsOverlay` (HUD, bottom-left), `EffectorColors` (AGI/STR/DEF/UTI bar colors by tag), `ClientActiveFoodsData` |
+| `src/datagen/.../ModItemModelProvider.java` | Item models: effectors use `mob_effect/<id>` textures; `clear_slots` → barrier, `wildcard` → structure_void |
+
+## Mechanics (exact)
+
+- Slots: `MIN_COUNT = 3`, `MAX_COUNT = 5`; per-player `slotCount` saved in NBT, starts at 3. `addSlotCount`/`subSlotCount` exist but **nothing calls them**, and there is no config file.
+- Charge on eat: `nutrition × slotCount`. Re-eat: `min(charges + chargeValue, 2 × chargeValue)`. Full list: sort ascending, drop lowest-charge entry. `effector_skip` items are ignored.
+- Drain: in `PlayerTickEvent` (END), if `lastFoodLevel > foodLevel`, every entry loses 1; `<= 0` removes it.
+- Effect check: on eat and every 200 ticks (`lastEffectTick`). Recipes matched against the slotted items; each result `EffectorItem` applies `MobEffectInstance(effect, 400, amp, true, true)`. Chat message per effect that starts/stops: key `foodlinks.message.<apply|fade>.<ns>.<path>`, fallback English.
+- Nourishment (`farmersdelight:nourishment`, looked up by ID, soft dep): `LivingDamageEvent` at `LOWEST`; `damagePerHunger = max(1, maxHP / 20)`; `pendingDamage` accumulates (not saved); hunger loss capped at current food level; set via `setFoodLevel` (so the tick check does not see it) and charges ticked by the same amount directly.
+- Regen mixin: `if (maxHealth > 20) heal *= maxHealth / 20`. Exhaustion untouched; other heals untouched.
+- Clone: copies `slotCount` and foods; death clears foods. Active effects are not copied.
+
+## Build and deploy
+
+- JDK 17 is required; the system default `java` is 25 and fails. Use `C:\Program Files\Eclipse Adoptium\jdk-17.0.5.8-hotspot`:
+  `$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-17.0.5.8-hotspot"; .\gradlew.bat build`
+- Bump `mod_version` in `gradle.properties` for every shipped change (one bump per commit so far; currently 0.13).
+- Output: `build/libs/food_links-1.20.1-<version>.jar` (Gradle `mod_id` = `food_links`, used only for the jar name).
+- Deploy: replace the old jar in the instance's `import/mods/` with the new one (keep one FoodLinks jar there). `dev_docs/data/mods.csv` already lists it (`foodlinks`, `local_jar`); update its row only if something other than the version changes. Commit the jar swap in the instance repo separately, following its rules.
+- Datagen: `.\gradlew.bat runData` → `src/generated/resources/` (committed). The data run passes `--mod foodlinks` explicitly in `build.gradle`.
+- Mixins: `foodlinks.mixins.json` (package `...foodlinks.mixin`, refmap `foodlinks.refmap.json`). The refmap comes from the `org.spongepowered.mixin` Gradle plugin plus the `mixin:0.8.5:processor` annotation processor; `MixinConfigs` is set in the jar manifest. Without the refmap, the mixin fails in production (obfuscated names) while working in dev.
+
+## Pitfalls already hit
+
+- **Runtime mod ID vs Gradle `mod_id`.** Runtime is `foodlinks`; Gradle's `food_links` only names the jar. Passing `mod_id` to the data run made datagen generate nothing.
+- **`Set.copyOf` is immutable.** `activeEffects` must stay a `HashSet`; storing `Set.copyOf(...)` made `clearEffects()` throw on `clear_slots` (fixed in 0.11).
+- **Effector item icons need the blocks atlas.** Item models referencing `minecraft:mob_effect/<id>` only render because `assets/minecraft/atlases/blocks.json` adds the `mob_effect/` directory source. Remove it and effectors show the missing texture.
+- **Items without a texture get no model from datagen** and show the missing-model icon; give every new item a texture or a vanilla icon in `ModItemModelProvider`.
+- **`require = 2` on the heal redirect.** `FoodData.tick` has exactly two `Player.heal` calls (saturation regen and slow regen). The `require` makes loading fail loudly if a mapping or other mod changes that, instead of silently scaling only one.
+- Regen scaling used to be a `LivingHealEvent` handler, which also scaled the Regeneration effect and doubled exhaustion. Keep it in the mixin.
+- Built-in Speed/Jump/Slowness `_2` recipes need 4 foods, so they cannot match with 3 slots.
+
+## Conventions
+
+- Commits: `type(scope): description`, lowercase; scope is the pack block, usually `core_foodlinks` (`core_no_brewing` for brewing). Mention the new version in the body. Local commits only; never push unless asked.
+- Trailer: `Co-Authored-By: Saji (<model marketing name>) <noreply@anthropic.com>`, per the instance `CLAUDE.md`.
+- Lang changes go in both `en_us.json` and `zh_cn.json` (Chinese is the player-facing language).
+- Keep `README.md` in sync when behaviour or formulas change.
