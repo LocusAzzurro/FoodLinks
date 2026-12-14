@@ -25,7 +25,8 @@ Persona, communication style and pack-wide rules: the instance `CLAUDE.md` at `%
 
 ## Mechanics (exact)
 
-- Slots: `MIN_COUNT = 3`, `MAX_COUNT = 5`; per-player `slotCount` saved in NBT, starts at 3. `addSlotCount`/`subSlotCount` exist but **nothing calls them**, and there is no config file.
+- Slots: `MIN_COUNT = 3`, `MAX_COUNT = 5`; per-player `slotCount` saved in NBT, starts at 3. `addSlotCount`/`subSlotCount` exist but nothing calls them yet, and there is no config file. Slot manipulation is WIP: the pack has not reached the point where slots unlock.
+  - TODO: slot unlocks (how a player gains slots 4 and 5), once the pack's progression needs them (core_foodlinks)
 - Charge on eat: `nutrition × slotCount`. Re-eat: `min(charges + chargeValue, 2 × chargeValue)`. Full list: sort ascending, drop lowest-charge entry. `effector_skip` items are ignored.
 - Drain: in `PlayerTickEvent` (END), if `lastFoodLevel > foodLevel`, every entry loses 1; `<= 0` removes it.
 - Effect check: on eat and every 200 ticks (`lastEffectTick`). Recipes matched against the slotted items; each result `EffectorItem` applies `MobEffectInstance(effect, 400, amp, true, true)`. Chat message per effect that starts/stops: key `foodlinks.message.<apply|fade>.<ns>.<path>`, fallback English.
@@ -51,7 +52,7 @@ Persona, communication style and pack-wide rules: the instance `CLAUDE.md` at `%
 - **Items without a texture get no model from datagen** and show the missing-model icon; give every new item a texture or a vanilla icon in `ModItemModelProvider`.
 - **`require = 2` on the heal redirect.** `FoodData.tick` has exactly two `Player.heal` calls (saturation regen and slow regen). The `require` makes loading fail loudly if a mapping or other mod changes that, instead of silently scaling only one.
 - Regen scaling used to be a `LivingHealEvent` handler, which also scaled the Regeneration effect and doubled exhaustion. Keep it in the mixin.
-- Built-in Speed/Jump/Slowness `_2` recipes need 4 foods, so they cannot match with 3 slots.
+- Built-in Speed/Jump/Slowness `_2` recipes need 4 foods. That is intended for later slot counts (WIP), not a bug; they cannot match until slot unlocks exist.
 
 ## Conventions
 

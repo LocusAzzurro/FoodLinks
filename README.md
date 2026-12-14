@@ -12,7 +12,7 @@ FoodLinks is a Minecraft 1.20.1 Forge mod that grants status effects based on th
 
 Each player has a short list of **active foods**, shown at the bottom-left of the HUD. Every time the player finishes eating an edible item, it enters the list:
 
-- The list holds **3 slots**. (The code supports 3 to 5 and stores the count per player, but nothing in the mod changes it yet, so every player has 3.)
+- The list holds **3 slots** for now. The code supports 3 to 5 and stores the count per player; ways to unlock more slots are still in development, so every player currently has 3.
 - Each entry has a number of **charges**: `nutrition × slot count` (so `nutrition × 3`).
 - Eating a food that is already in the list does not take a new slot. It adds the same amount again, capped at twice the base value (`2 × nutrition × slot count`).
 - Eating a new food when the list is full removes the entry with the fewest charges.
@@ -121,7 +121,7 @@ Recipes live in `data/<namespace>/recipes/` and use type `foodlinks:effector`. `
 }
 ```
 
-To change a built-in combination, override the recipe at the same ID (for example `data/foodlinks/recipes/effector_speed_1.json`). Since only 3 slots exist, a recipe with 4 or 5 ingredients that are not wildcards can never match at the current slot count; this applies to the built-in `_2` recipes for Speed, Jump Boost and Slowness.
+To change a built-in combination, override the recipe at the same ID (for example `data/foodlinks/recipes/effector_speed_1.json`). Recipes with 4 or 5 ingredients that are not wildcards are meant for players with more slots; until slot unlocks exist they cannot match. This applies to the built-in `_2` recipes for Speed, Jump Boost and Slowness.
 
 New effects need new effector items, which means code (`ItemRegistry`).
 
@@ -158,7 +158,7 @@ All Rights Reserved (as declared in `gradle.properties` / `mods.toml`). The repo
 
 FoodLinks（食物链接）是 MC Meshi 整合包的自制模组：根据玩家最近吃过的食物组合给予状态效果，取代酿造台。
 
-- **活跃食物栏**：玩家有 3 个活跃食物栏位，显示在屏幕左下角。吃下的食物进入栏位，获得 `饱食度 × 栏位数` 点充能；重复吃同一种食物会叠加充能，上限为基础值的 2 倍；栏位已满时，充能最少的食物被挤出。
+- **活跃食物栏**：玩家目前有 3 个活跃食物栏位（扩展栏位的方式仍在开发中），显示在屏幕左下角。吃下的食物进入栏位，获得 `饱食度 × 栏位数` 点充能；重复吃同一种食物会叠加充能，上限为基础值的 2 倍；栏位已满时，充能最少的食物被挤出。
 - **充能消耗**：饥饿值每下降一次，每个食物扣 1 点充能，归零即离开栏位。死亡时清空栏位。
 - **组合触发效果**：栏位中的食物满足某个“效果配方”（`foodlinks:effector` 类型，基于物品标签）时，获得对应状态效果，每 10 秒刷新一次，持续 20 秒。效果开始或消失时，聊天栏会显示带效果名称的提示语。
 - **滋养效果**（农夫乐事）：拥有滋养时饥饿值不会自然下降，因此受到伤害会直接扣除饥饿值（每 `最大生命值 / 20` 点伤害扣 1 点）。
