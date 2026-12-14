@@ -82,7 +82,9 @@ minecraft {
             ideaModule ideaModule.substring(0, ideaModule.lastIndexOf('.')) + '.datagen'
 
             // Specify the modid for data generation, where to output the resulting resource, and where to look for existing resources.
-            args '--mod', mod_id, '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
+            // The runtime mod id is 'foodlinks' (FoodLinks.MODID / mods.toml), not the Gradle mod_id 'food_links' used for the jar name;
+            // passing mod_id here made the data gatherer skip the mod and generate nothing.
+            args '--mod', 'foodlinks', '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
 
             mods {
                 "${mod_id}" {
