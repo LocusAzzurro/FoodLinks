@@ -39,7 +39,7 @@ public class PlayerActiveFoods {
     private List<ActiveFoodEntry> foods;
     private Set<Item> activeEffects;
     private long lastEffectTick = 0;
-    // Damage taken under Nourishment that hasn't yet added up to a whole charge; not saved
+    // Damage taken under Nourishment that hasn't yet added up to a whole hunger point; not saved
     private float pendingDamage = 0;
     public static final int MIN_COUNT = 3;
     public static final int MAX_COUNT = 5;
@@ -68,7 +68,10 @@ public class PlayerActiveFoods {
     public void addFoodEntry(ItemStack item, Player player){
         if (item.is(EffectorTags.EFFECTOR_SKIP)) return;
         Item addItem = item.getItem();
-        int chargeValue = addItem.getFoodProperties(item, player).getNutrition() * 3;
+        // Charge scales with slot count: re-eating each slotted food as it runs out then refills exactly the hunger
+        // burned meanwhile (slotCount x nutrition / (slotCount x nutrition) = 1 per hunger point), so the bar has room
+        // for a food right when it runs out, whatever the slot count.
+        int chargeValue = addItem.getFoodProperties(item, player).getNutrition() * slotCount;
         for (ActiveFoodEntry entry : this.foods){
             if (item.is(entry.getFoodItem())){
                 entry.setCharges(Math.min(entry.getCharges() + chargeValue, 2 * chargeValue));
@@ -187,9 +190,10 @@ public class PlayerActiveFoods {
 
     /**
      * Nourishment stops hunger loss, so while it lasts the hunger-based charge tick above never fires,
-     * not even in combat. To keep damage costly, damage taken under Nourishment drains charges directly:
-     * 1 charge from every food per maxHP/20 of health lost (1 per HP at 20 max HP).
-     * Without Nourishment, damage already costs charges through the hunger spent on regen, so nothing extra happens.
+     * not even in combat. To keep damage costly, damage taken under Nourishment takes hunger directly:
+     * 1 hunger point per maxHP/20 of health lost (1 per HP at 20 max HP), and every food loses the same number of
+     * charges, keeping the list in step with the hunger bar.
+     * Without Nourishment, damage already costs hunger through regen, so nothing extra happens.
      * Runs last so it sees the final damage after armor, absorption and other mods.
      */
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -199,14 +203,18 @@ public class PlayerActiveFoods {
         MobEffect nourishment = ForgeRegistries.MOB_EFFECTS.getValue(NOURISHMENT);
         if (nourishment == null || !player.hasEffect(nourishment)) return;
         player.getCapability(PlayerActiveFoodsProvider.PLAYER_ACTIVE_FOODS).ifPresent(cap -> {
-            if (!cap.hasFoodInList()) return;
-            float damagePerCharge = Math.max(1, player.getMaxHealth() / 20);
+            float damagePerHunger = Math.max(1, player.getMaxHealth() / 20);
             cap.pendingDamage += event.getAmount();
-            int charges = (int) (cap.pendingDamage / damagePerCharge);
-            if (charges > 0){
-                cap.pendingDamage -= charges * damagePerCharge;
-                cap.tickCharges(player, player.level(), charges);
-            }
+            int hungerLoss = (int) (cap.pendingDamage / damagePerHunger);
+            if (hungerLoss <= 0) return;
+            cap.pendingDamage -= hungerLoss * damagePerHunger;
+            FoodData foodData = player.getFoodData();
+            // Like normal hunger loss, an empty bar can't drop further and charges freeze with it
+            hungerLoss = Math.min(hungerLoss, foodData.getFoodLevel());
+            if (hungerLoss <= 0) return;
+            foodData.setFoodLevel(foodData.getFoodLevel() - hungerLoss);
+            // Set directly, so the lastFoodLevel check in onPlayerTick doesn't see this drop; tick charges here instead
+            if (cap.hasFoodInList()) cap.tickCharges(player, player.level(), hungerLoss);
         });
     }
 
