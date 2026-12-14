@@ -11,11 +11,14 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.common.capabilities.AutoRegisterCapability;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -36,8 +39,12 @@ public class PlayerActiveFoods {
     private List<ActiveFoodEntry> foods;
     private Set<Item> activeEffects;
     private long lastEffectTick = 0;
+    // Damage taken under Nourishment that hasn't yet added up to a whole charge; not saved
+    private float pendingDamage = 0;
     public static final int MIN_COUNT = 3;
     public static final int MAX_COUNT = 5;
+    // Farmer's Delight's Nourishment; looked up by ID so FoodLinks still runs without Farmer's Delight
+    private static final ResourceLocation NOURISHMENT = new ResourceLocation("farmersdelight", "nourishment");
 
     public PlayerActiveFoods(){
         slotCount = MIN_COUNT;
@@ -103,10 +110,14 @@ public class PlayerActiveFoods {
     }
 
     public void tickCharges(Player player, Level level) {
+        tickCharges(player, level, 1);
+    }
+
+    public void tickCharges(Player player, Level level, int amount) {
         if (!level.isClientSide()) {
             for (var itr = this.foods.iterator(); itr.hasNext(); ) {
                 ActiveFoodEntry entry = itr.next();
-                entry.tickCharge();
+                entry.addCharges(-amount);
                 if (entry.getCharges() <= 0) {
                     itr.remove();
                 }
@@ -171,6 +182,31 @@ public class PlayerActiveFoods {
             }
             if (level.getGameTime() - cap.lastEffectTick >= 200)
                 cap.tickEffects(player, level);
+        });
+    }
+
+    /**
+     * Nourishment stops hunger loss, so while it lasts the hunger-based charge tick above never fires,
+     * not even in combat. To keep damage costly, damage taken under Nourishment drains charges directly:
+     * 1 charge from every food per maxHP/20 of health lost (1 per HP at 20 max HP).
+     * Without Nourishment, damage already costs charges through the hunger spent on regen, so nothing extra happens.
+     * Runs last so it sees the final damage after armor, absorption and other mods.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onPlayerDamaged(LivingDamageEvent event){
+        if (!(event.getEntity() instanceof Player player) || player.level().isClientSide()) return;
+        if (event.getAmount() <= 0) return;
+        MobEffect nourishment = ForgeRegistries.MOB_EFFECTS.getValue(NOURISHMENT);
+        if (nourishment == null || !player.hasEffect(nourishment)) return;
+        player.getCapability(PlayerActiveFoodsProvider.PLAYER_ACTIVE_FOODS).ifPresent(cap -> {
+            if (!cap.hasFoodInList()) return;
+            float damagePerCharge = Math.max(1, player.getMaxHealth() / 20);
+            cap.pendingDamage += event.getAmount();
+            int charges = (int) (cap.pendingDamage / damagePerCharge);
+            if (charges > 0){
+                cap.pendingDamage -= charges * damagePerCharge;
+                cap.tickCharges(player, player.level(), charges);
+            }
         });
     }
 

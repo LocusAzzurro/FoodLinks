@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "org.mineplugin.locusazzurro.foodlinks.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "foodlinks.refmap.json",
+  "mixins": [
+    "FoodDataMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

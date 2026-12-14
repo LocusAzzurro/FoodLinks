@@ -4,16 +4,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.food.FoodData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.alchemy.Potions;
-import net.minecraft.world.level.GameRules;
 import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
 import net.minecraftforge.event.brewing.PotionBrewEvent;
-import net.minecraftforge.event.entity.living.LivingHealEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -52,33 +49,6 @@ public class CommonEventHandler {
                         ModPacketHandler.sendToPlayer(new ActiveFoodsS2CPacket(newCap.getFoods()), (ServerPlayer) playerNew);
                 }));
         playerOld.invalidateCaps();
-    }
-
-    @SubscribeEvent
-    public static void powerHeal(LivingHealEvent event) {
-        if (event.getEntity() instanceof Player pPlayer) {
-            boolean naturalRegen = pPlayer.level().getGameRules().getBoolean(GameRules.RULE_NATURAL_REGENERATION);
-            if (!naturalRegen) return;
-            float maxHealth = pPlayer.getMaxHealth();
-            if (maxHealth < 20) return;
-            float healAmount = event.getAmount();
-            float healBonus = maxHealth / 20;
-
-            FoodData foodData = pPlayer.getFoodData();
-            float saturationLevel = foodData.getSaturationLevel();
-            int foodLevel = foodData.getFoodLevel();
-
-            if (saturationLevel > 0.0F && pPlayer.isHurt() && foodLevel >= 20) {
-                float f = Math.min(saturationLevel, 6.0F);
-                healAmount = (f / 6.0F) * healBonus;
-                foodData.addExhaustion(f);
-            } else if (foodLevel >= 18 && pPlayer.isHurt()) {
-                healAmount = healBonus;
-                foodData.addExhaustion(6.0F);
-            }
-
-            event.setAmount(healAmount);
-        }
     }
 
     @SubscribeEvent
