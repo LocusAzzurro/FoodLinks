@@ -62,6 +62,10 @@ Farmer's Delight's **Nourishment** effect stops hunger from dropping, which woul
 
 This only applies when Farmer's Delight is installed; the effect is looked up by ID (`farmersdelight:nourishment`), so FoodLinks has no hard dependency on it.
 
+### Nourishment tint with AsteorBar
+
+Farmer's Delight shows Nourishment by drawing gold hunger shanks over the vanilla food bar. AsteorBar cancels the vanilla food bar, so that tint never appears. When AsteorBar is installed, a client-only mixin into its `FoodLevelOverlay` draws the food bar in amber gold (`0xFFF0A020`) while the player has Nourishment. The Hunger effect's color still takes priority. The mixin is skipped when AsteorBar is absent, and it fails soft (`require = 0`) if a later AsteorBar version changes the method.
+
 ### Natural regeneration scales with max HP
 
 A mixin into vanilla `FoodData.tick` multiplies the two natural healing calls (saturation regeneration when the hunger bar is full, and slow regeneration at 18 hunger or more) by `maxHP / 20` when max HP is above 20. A player with 40 max HP heals 2 HP per regen tick instead of 1, so a larger health pool refills in the same time. The exhaustion each heal costs is unchanged. Other healing (the Regeneration effect, instant health, and so on) is not affected.
@@ -136,6 +140,7 @@ The mod ships `en_us` and `zh_cn`.
 
 - Minecraft 1.20.1, Forge 47.3.0 or newer.
 - Optional: [Farmer's Delight](https://www.curseforge.com/minecraft/mc-mods/farmers-delight), for the Nourishment damage rule.
+- Optional: [AsteorBar](https://www.curseforge.com/minecraft/mc-mods/asteorbar), for the Nourishment food bar tint (built against 1.4.6).
 
 ## Building
 
@@ -161,7 +166,7 @@ FoodLinks（食物链接）是 MC Meshi 整合包的自制模组：根据玩家�
 - **活跃食物栏**：玩家目前有 3 个活跃食物栏位（扩展栏位的方式仍在开发中），显示在屏幕左下角。吃下的食物进入栏位，获得 `饱食度 × 栏位数` 点充能；重复吃同一种食物会叠加充能，上限为基础值的 2 倍；栏位已满时，充能最少的食物被挤出。
 - **充能消耗**：饥饿值每下降一次，每个食物扣 1 点充能，归零即离开栏位。死亡时清空栏位。
 - **组合触发效果**：栏位中的食物满足某个“效果配方”（`foodlinks:effector` 类型，基于物品标签）时，获得对应状态效果，每 10 秒刷新一次，持续 20 秒。效果开始或消失时，聊天栏会显示带效果名称的提示语。
-- **滋养效果**（农夫乐事）：拥有滋养时饥饿值不会自然下降，因此受到伤害会直接扣除饥饿值（每 `最大生命值 / 20` 点伤害扣 1 点）。
+- **滋养效果**（农夫乐事）：拥有滋养时饥饿值不会自然下降，因此受到伤害会直接扣除饥饿值（每 `最大生命值 / 20` 点伤害扣 1 点）。安装 AsteorBar 时，滋养期间饥饿条显示为金色。
 - **自然回血随最大生命值放大**：饱和回血和慢速回血的回复量乘以 `最大生命值 / 20`，生命上限越高，回满所需时间不变。
 - **禁用酿造**：酿造台无法酿药，药水会变为“平凡的药水”。
 - 整合包作者只需修改 `data/foodlinks/tags/items/` 下的物品标签即可为食物添加效果，无需配置文件。

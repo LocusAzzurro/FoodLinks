@@ -19,6 +19,7 @@ Persona, communication style and pack-wide rules: the instance `CLAUDE.md` at `%
 | `item/ClearFoodListItem.java` | `clear_slots` debug item |
 | `registry/ItemRegistry.java` | All items (`clear_slots`, `wildcard`, 23 effectors) |
 | `mixin/FoodDataMixin.java` | Redirects both `Player.heal` calls in `FoodData.tick` |
+| `mixin/compat/` | Optional compat mixins (`foodlinks.compat.mixins.json`, `required: false`, `CompatMixinPlugin` gates each by mod ID). `AsteorBarFoodLevelOverlayMixin`: client, redirects `ConfigAdapter.foodColorNormal()` in AsteorBar's `FoodLevelOverlay.renderOverlay` to amber `0xFFF0A020` under Nourishment |
 | `network/` | `ActiveFoodsS2CPacket` syncs the list to the client |
 | `client/` | `ActiveFoodsOverlay` (HUD, bottom-left), `EffectorColors` (AGI/STR/DEF/UTI bar colors by tag), `ClientActiveFoodsData` |
 | `src/datagen/.../ModItemModelProvider.java` | Item models: effectors use `mob_effect/<id>` textures; `clear_slots` → barrier, `wildcard` → structure_void |
@@ -38,11 +39,12 @@ Persona, communication style and pack-wide rules: the instance `CLAUDE.md` at `%
 
 - JDK 17 is required; the system default `java` is 25 and fails. Use `C:\Program Files\Eclipse Adoptium\jdk-17.0.5.8-hotspot`:
   `$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-17.0.5.8-hotspot"; .\gradlew.bat build`
-- Bump `mod_version` in `gradle.properties` for every shipped change (one bump per commit so far; currently 0.13).
+- Bump `mod_version` in `gradle.properties` for every shipped change (one bump per commit so far; currently 0.14).
 - Output: `build/libs/food_links-1.20.1-<version>.jar` (Gradle `mod_id` = `food_links`, used only for the jar name).
 - Deploy: replace the old jar in the instance's `import/mods/` with the new one (keep one FoodLinks jar there). `dev_docs/data/mods.csv` already lists it (`foodlinks`, `local_jar`); update its row only if something other than the version changes. Commit the jar swap in the instance repo separately, following its rules.
 - Datagen: `.\gradlew.bat runData` → `src/generated/resources/` (committed). The data run passes `--mod foodlinks` explicitly in `build.gradle`.
 - Mixins: `foodlinks.mixins.json` (package `...foodlinks.mixin`, refmap `foodlinks.refmap.json`). The refmap comes from the `org.spongepowered.mixin` Gradle plugin plus the `mixin:0.8.5:processor` annotation processor; `MixinConfigs` is set in the jar manifest. Without the refmap, the mixin fails in production (obfuscated names) while working in dev.
+- Compat mixins: second config `foodlinks.compat.mixins.json`, also listed in `MixinConfigs`. Targets in other mods use `@Mixin(..., remap = false)`; their jars are `compileOnly` from Curse Maven (`curse.maven:<slug>-<projectId>:<fileId>`), never bundled.
 
 ## Pitfalls already hit
 
