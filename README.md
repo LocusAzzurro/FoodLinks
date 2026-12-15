@@ -147,13 +147,13 @@ The mod ships `en_us` and `zh_cn`.
 Requires JDK 17 (newer JDKs will not run this ForgeGradle setup). Point Gradle at it if it is not your default Java:
 
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-17.0.5.8-hotspot"
+$env:JAVA_HOME = "<path to your JDK 17>"
 .\gradlew.bat build
 ```
 
 The jar is written to `build/libs/food_links-1.20.1-<version>.jar`. Note the two IDs: Gradle's `mod_id` property (`food_links`) only names the jar, while the runtime mod ID is `foodlinks` (in `FoodLinks.MODID` and `mods.toml`). Item models are generated with `.\gradlew.bat runData` into `src/generated/resources/`.
 
-In MC Meshi the built jar goes into the instance's `import/mods/` and is listed in `mods.csv` as `local_jar`.
+MC Meshi ships this jar as a local mod alongside its other packages.
 
 ## License
 

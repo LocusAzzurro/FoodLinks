@@ -2,7 +2,7 @@
 
 In-house Forge 1.20.1 mod for the MC Meshi pack (food-combo status effects, no brewing, HP-scaled regen). Player-facing behaviour, the effector table and datapack usage are in `README.md`; this file is the code map, formulas and pitfalls, so the mod does not need re-analysing each session.
 
-Persona, communication style and pack-wide rules: the instance `CLAUDE.md` at `%LOCALAPPDATA%\Trident\instances\mc_meshi_dev\CLAUDE.md`. Read it first.
+Persona, communication style and pack-wide rules live in the modpack instance's `CLAUDE.md`. Read it first. Machine-specific details (where that instance is, the local JDK path, deploy steps) are in `CLAUDE.local.md` next to this file: it is gitignored and loaded automatically alongside this file. If it is missing, ask rather than guess paths.
 
 ## Code map (`src/main/java/org/mineplugin/locusazzurro/foodlinks/`)
 
@@ -37,11 +37,11 @@ Persona, communication style and pack-wide rules: the instance `CLAUDE.md` at `%
 
 ## Build and deploy
 
-- JDK 17 is required; the system default `java` is 25 and fails. Use `C:\Program Files\Eclipse Adoptium\jdk-17.0.5.8-hotspot`:
-  `$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-17.0.5.8-hotspot"; .\gradlew.bat build`
+- JDK 17 is required; newer JDKs fail with this ForgeGradle setup. If the default `java` is not 17, set `JAVA_HOME` to a JDK 17 before running Gradle (the local path is in `CLAUDE.local.md`):
+  `$env:JAVA_HOME = "<path to JDK 17>"; .\gradlew.bat build`
 - Bump `mod_version` in `gradle.properties` for every shipped change (one bump per commit so far; currently 0.14).
 - Output: `build/libs/food_links-1.20.1-<version>.jar` (Gradle `mod_id` = `food_links`, used only for the jar name).
-- Deploy: replace the old jar in the instance's `import/mods/` with the new one (keep one FoodLinks jar there). `dev_docs/data/mods.csv` already lists it (`foodlinks`, `local_jar`); update its row only if something other than the version changes. Commit the jar swap in the instance repo separately, following its rules.
+- Deploy: the built jar replaces the previous FoodLinks jar in the modpack instance (keep only one). The exact folder, mod-list row and commit rules are in `CLAUDE.local.md`; the jar swap is committed in the instance repo, separately from this one.
 - Datagen: `.\gradlew.bat runData` → `src/generated/resources/` (committed). The data run passes `--mod foodlinks` explicitly in `build.gradle`.
 - Mixins: `foodlinks.mixins.json` (package `...foodlinks.mixin`, refmap `foodlinks.refmap.json`). The refmap comes from the `org.spongepowered.mixin` Gradle plugin plus the `mixin:0.8.5:processor` annotation processor; `MixinConfigs` is set in the jar manifest. Without the refmap, the mixin fails in production (obfuscated names) while working in dev.
 - Compat mixins: second config `foodlinks.compat.mixins.json`, also listed in `MixinConfigs`. Targets in other mods use `@Mixin(..., remap = false)`; their jars are `compileOnly` from Curse Maven (`curse.maven:<slug>-<projectId>:<fileId>`), never bundled.
