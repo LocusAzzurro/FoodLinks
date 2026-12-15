@@ -21,7 +21,7 @@ public class CompatMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        if (mixinClassName.endsWith(".AsteorBarFoodLevelOverlayMixin")) return isLoaded("asteorbar");
+        if (mixinClassName.contains(".AsteorBar")) return isLoaded("asteorbar");
         return true;
     }
 
