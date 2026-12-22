@@ -44,6 +44,12 @@ public class PlayerActiveFoods {
     public static final int MAX_COUNT = 5;
     // Farmer's Delight's Nourishment; looked up by ID so FoodLinks still runs without Farmer's Delight
     private static final ResourceLocation NOURISHMENT = new ResourceLocation("farmersdelight", "nourishment");
+    // Crock Pot's Gnaw's Gift (eat while full); looked up by ID so FoodLinks still runs without Crock Pot
+    private static final ResourceLocation GNAWS_GIFT = new ResourceLocation("crockpot", "gnaws_gift");
+    // Re-eat cap in multiples of a food's charge value: normally 2x; under Gnaw's Gift the player can overstuff to 2.5x.
+    // Charges above 2x are kept after Gnaw's Gift ends and just drain as usual.
+    private static final float RECHARGE_CAP = 2.0F;
+    private static final float GNAW_RECHARGE_CAP = 2.5F;
 
     public PlayerActiveFoods(){
         slotCount = MIN_COUNT;
@@ -73,7 +79,9 @@ public class PlayerActiveFoods {
         int chargeValue = addItem.getFoodProperties(item, player).getNutrition() * slotCount;
         for (ActiveFoodEntry entry : this.foods){
             if (item.is(entry.getFoodItem())){
-                entry.setCharges(Math.min(entry.getCharges() + chargeValue, 2 * chargeValue));
+                int cap = (int) (chargeValue * (hasEffect(player, GNAWS_GIFT) ? GNAW_RECHARGE_CAP : RECHARGE_CAP));
+                // Never lower charges already above the cap (overstuffed earlier, Gnaw's Gift since ended)
+                entry.setCharges(Math.max(entry.getCharges(), Math.min(entry.getCharges() + chargeValue, cap)));
                 return;
             }
         }
@@ -204,8 +212,7 @@ public class PlayerActiveFoods {
     public static void onPlayerDamaged(LivingDamageEvent event){
         if (!(event.getEntity() instanceof Player player) || player.level().isClientSide()) return;
         if (event.getAmount() <= 0) return;
-        MobEffect nourishment = ForgeRegistries.MOB_EFFECTS.getValue(NOURISHMENT);
-        if (nourishment == null || !player.hasEffect(nourishment)) return;
+        if (!hasEffect(player, NOURISHMENT)) return;
         player.getCapability(PlayerActiveFoodsProvider.PLAYER_ACTIVE_FOODS).ifPresent(cap -> {
             float damagePerHunger = Math.max(1, player.getMaxHealth() / 20);
             cap.pendingDamage += event.getAmount();
@@ -220,6 +227,11 @@ public class PlayerActiveFoods {
             // Set directly, so the lastFoodLevel check in onPlayerTick doesn't see this drop; tick charges here instead
             if (cap.hasFoodInList()) cap.tickCharges(player, player.level(), hungerLoss);
         });
+    }
+
+    private static boolean hasEffect(Player player, ResourceLocation effectId){
+        MobEffect effect = ForgeRegistries.MOB_EFFECTS.getValue(effectId);
+        return effect != null && player.hasEffect(effect);
     }
 
     @SubscribeEvent

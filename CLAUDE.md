@@ -19,7 +19,7 @@ Persona, communication style and pack-wide rules live in the modpack instance's 
 | `item/ClearFoodListItem.java` | `clear_slots` debug item |
 | `registry/ItemRegistry.java` | All items (`clear_slots`, `wildcard`, 23 effectors) |
 | `mixin/FoodDataMixin.java` | Redirects both `Player.heal` calls in `FoodData.tick` |
-| `mixin/compat/` | Optional compat mixins (`foodlinks.compat.mixins.json`, `required: false`, `CompatMixinPlugin` gates each by mod ID). `AsteorBarFoodLevelOverlayMixin`: client, redirects `ConfigAdapter.foodColorNormal()` in AsteorBar's `FoodLevelOverlay.renderOverlay` to amber `0xFFF0A020` under Nourishment. `AsteorBarPlayerHealthOverlayMixin`: client, injects into `PlayerHealthOverlay.draw` before `displayHealthText()` (right after AsteorBar's Regeneration sweep) and tiles `textures/gui/comfort_shimmer.png` (90x5) across the bar under FD's Comfort condition (Comfort, saturation 0, hurt, no Regeneration) |
+| `mixin/compat/` | Optional compat mixins (`foodlinks.compat.mixins.json`, `required: false`, `CompatMixinPlugin` gates each by mod ID). `AsteorBarFoodLevelOverlayMixin`: client, redirects `ConfigAdapter.foodColorNormal()` in AsteorBar's `FoodLevelOverlay.renderOverlay` to amber `0xFFF0A020` under Nourishment, or rose crimson `0xFFC8506E` under Crock Pot's `crockpot:gnaws_gift` (Gnaw wins; Hunger still beats both). `AsteorBarPlayerHealthOverlayMixin`: client, injects into `PlayerHealthOverlay.draw` before `displayHealthText()` (right after AsteorBar's Regeneration sweep) and tiles `textures/gui/comfort_shimmer.png` (90x5) across the bar under FD's Comfort condition (Comfort, saturation 0, hurt, no Regeneration) |
 | `network/` | `ActiveFoodsS2CPacket` syncs the list to the client |
 | `client/` | `ActiveFoodsOverlay` (HUD, bottom-left), `EffectorColors` (AGI/STR/DEF/UTI bar colors by tag), `ClientActiveFoodsData` |
 | `src/datagen/.../ModItemModelProvider.java` | Item models: effectors use `mob_effect/<id>` textures; `clear_slots` → barrier, `wildcard` → structure_void |
@@ -28,7 +28,7 @@ Persona, communication style and pack-wide rules live in the modpack instance's 
 
 - Slots: `MIN_COUNT = 3`, `MAX_COUNT = 5`; per-player `slotCount` saved in NBT, starts at 3. `addSlotCount`/`subSlotCount` exist but nothing calls them yet, and there is no config file. Slot manipulation is WIP: the pack has not reached the point where slots unlock.
   - TODO: slot unlocks (how a player gains slots 4 and 5), once the pack's progression needs them (core_foodlinks)
-- Charge on eat: `nutrition × slotCount`. Re-eat: `min(charges + chargeValue, 2 × chargeValue)`. Full list: sort ascending, drop lowest-charge entry. `effector_skip` items are ignored.
+- Charge on eat: `nutrition × slotCount`. Re-eat: `max(charges, min(charges + chargeValue, cap))`, `cap = 2 × chargeValue`, or `2.5 ×` (truncated) under Crock Pot's `crockpot:gnaws_gift` (looked up by ID, soft dep). Gnaw itself (eat while full) is Crock Pot's: `CrockPotEffectsEvent.onFoodRightClick` starts eating past `canEat`. Overstuffed charges persist after Gnaw ends; the `max` keeps a later normal re-eat from cutting them. Full list: sort ascending, drop lowest-charge entry. `effector_skip` items are ignored.
 - Drain: in `PlayerTickEvent` (END), if `lastFoodLevel > foodLevel`, every entry loses 1; `<= 0` removes it.
 - Effect check: on eat and every 200 ticks (`lastEffectTick`). Recipes matched against the slotted items; each result `EffectorItem` applies `MobEffectInstance(effect, 400, amp, true, true)`. Chat message per effect that starts/stops: key `foodlinks.message.<apply|fade>.<ns>.<path>`, fallback English.
 - Nourishment (`farmersdelight:nourishment`, looked up by ID, soft dep): `LivingDamageEvent` at `LOWEST`; `damagePerHunger = max(1, maxHP / 20)`; `pendingDamage` accumulates (not saved); hunger loss capped at current food level; set via `setFoodLevel` (so the tick check does not see it) and charges ticked by the same amount directly.
@@ -39,7 +39,7 @@ Persona, communication style and pack-wide rules live in the modpack instance's 
 
 - JDK 17 is required; newer JDKs fail with this ForgeGradle setup. If the default `java` is not 17, set `JAVA_HOME` to a JDK 17 before running Gradle (the local path is in `CLAUDE.local.md`):
   `$env:JAVA_HOME = "<path to JDK 17>"; .\gradlew.bat build`
-- Bump `mod_version` in `gradle.properties` for every shipped change (one bump per commit so far; currently 0.15).
+- Bump `mod_version` in `gradle.properties` for every shipped change (one bump per commit so far; currently 0.16).
 - Output: `build/libs/food_links-1.20.1-<version>.jar` (Gradle `mod_id` = `food_links`, used only for the jar name).
 - Deploy: the built jar replaces the previous FoodLinks jar in the modpack instance (keep only one). The exact folder, mod-list row and commit rules are in `CLAUDE.local.md`; the jar swap is committed in the instance repo, separately from this one.
 - Datagen: `.\gradlew.bat runData` → `src/generated/resources/` (committed). The data run passes `--mod foodlinks` explicitly in `build.gradle`.
