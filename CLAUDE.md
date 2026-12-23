@@ -17,6 +17,7 @@ Persona, communication style and pack-wide rules live in the modpack instance's 
 | `recipe/EffectorRecipe.java` | `foodlinks:effector` recipe: 1–5 ingredients, unused slots padded with wildcard predicates, matched with `RecipeMatcher.findMatches` |
 | `item/EffectorItem.java` | Effector outputs: applies effect (20 s, ambient), icon effect, chat message keys |
 | `item/ClearFoodListItem.java` | `clear_slots` debug item |
+| `command/FoodLinksCommand.java` | Debug command `/foodlinks inspect [player]` (permission 2): slots sorted by charges with `charges / cap (base chargeValue)` and an `overstuffed` mark above 2x, effects active at the last check (`EffectorItem.getEffectName`), hunger/saturation, Nourishment + `pendingDamage`, Gnaw's Gift. Plain English output (dev tool, no lang keys) |
 | `registry/ItemRegistry.java` | All items (`clear_slots`, `wildcard`, 23 effectors) |
 | `mixin/FoodDataMixin.java` | Redirects both `Player.heal` calls in `FoodData.tick` |
 | `mixin/compat/` | Optional compat mixins (`foodlinks.compat.mixins.json`, `required: false`, `CompatMixinPlugin` gates each by mod ID). `AsteorBarFoodLevelOverlayMixin`: client, redirects `ConfigAdapter.foodColorNormal()` in AsteorBar's `FoodLevelOverlay.renderOverlay` to amber `0xFFF0A020` under Nourishment, or rose crimson `0xFFC8506E` under Crock Pot's `crockpot:gnaws_gift` (Gnaw wins; Hunger still beats both). `AsteorBarPlayerHealthOverlayMixin`: client, injects into `PlayerHealthOverlay.draw` before `displayHealthText()` (right after AsteorBar's Regeneration sweep) and tiles `textures/gui/comfort_shimmer.png` (90x5) across the bar under FD's Comfort condition (Comfort, saturation 0, hurt, no Regeneration) |
@@ -39,7 +40,7 @@ Persona, communication style and pack-wide rules live in the modpack instance's 
 
 - JDK 17 is required; newer JDKs fail with this ForgeGradle setup. If the default `java` is not 17, set `JAVA_HOME` to a JDK 17 before running Gradle (the local path is in `CLAUDE.local.md`):
   `$env:JAVA_HOME = "<path to JDK 17>"; .\gradlew.bat build`
-- Bump `mod_version` in `gradle.properties` for every shipped change (one bump per commit so far; currently 0.16).
+- Bump `mod_version` in `gradle.properties` for every shipped change (one bump per commit so far; currently 0.17).
 - Output: `build/libs/food_links-1.20.1-<version>.jar` (Gradle `mod_id` = `food_links`, used only for the jar name).
 - Deploy: the built jar replaces the previous FoodLinks jar in the modpack instance (keep only one). The exact folder, mod-list row and commit rules are in `CLAUDE.local.md`; the jar swap is committed in the instance repo, separately from this one.
 - Datagen: `.\gradlew.bat runData` → `src/generated/resources/` (committed). The data run passes `--mod foodlinks` explicitly in `build.gradle`.

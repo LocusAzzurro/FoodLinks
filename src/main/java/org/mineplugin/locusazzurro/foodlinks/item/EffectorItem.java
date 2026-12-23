@@ -43,6 +43,14 @@ public class EffectorItem extends Item {
         return iconEffect;
     }
 
+    /** The effect's name with its level, in the effect's own color (also used by {@code /foodlinks inspect}). */
+    public MutableComponent getEffectName(){
+        MutableComponent name = Component.translatable(iconEffect.getDescriptionId());
+        // Vanilla style: no numeral for level I, "II" and up from potion.potency.<amplifier>
+        if (iconAmplifier > 0) name.append(" ").append(Component.translatable("potion.potency." + iconAmplifier));
+        return name.withStyle(style -> style.withColor(iconEffect.getColor()).withItalic(false));
+    }
+
     /**
      * Chat message for when this effector's combo starts ({@code apply}) or stops matching.
      * The flavor line is looked up per effect, as {@code foodlinks.message.<apply|fade>.<namespace>.<path>}
@@ -52,10 +60,8 @@ public class EffectorItem extends Item {
      */
     public Component getMessage(boolean apply){
         ResourceLocation effectId = Objects.requireNonNull(ForgeRegistries.MOB_EFFECTS.getKey(iconEffect));
-        MutableComponent name = Component.translatable(iconEffect.getDescriptionId());
-        // Vanilla style: no numeral for level I, "II" and up from potion.potency.<amplifier>
-        if (iconAmplifier > 0) name.append(" ").append(Component.translatable("potion.potency." + iconAmplifier));
-        name.withStyle(style -> style.withColor(iconEffect.getColor()).withItalic(false).withStrikethrough(!apply));
+        MutableComponent name = getEffectName();
+        name.withStyle(style -> style.withStrikethrough(!apply));
 
         String key = "foodlinks.message." + (apply ? "apply." : "fade.") + effectId.getNamespace() + "." + effectId.getPath();
         String fallback = apply ? "[%s] You feel energized by some aura..." : "[%s] You feel some aura fading...";

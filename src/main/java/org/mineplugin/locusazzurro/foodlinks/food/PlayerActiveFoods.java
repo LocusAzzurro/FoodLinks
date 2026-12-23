@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.effect.MobEffect;
@@ -76,10 +77,10 @@ public class PlayerActiveFoods {
         // Charge scales with slot count: re-eating each slotted food as it runs out then refills exactly the hunger
         // burned meanwhile (slotCount x nutrition / (slotCount x nutrition) = 1 per hunger point), so the bar has room
         // for a food right when it runs out, whatever the slot count.
-        int chargeValue = addItem.getFoodProperties(item, player).getNutrition() * slotCount;
+        int chargeValue = chargeValue(item, player);
         for (ActiveFoodEntry entry : this.foods){
             if (item.is(entry.getFoodItem())){
-                int cap = (int) (chargeValue * (hasEffect(player, GNAWS_GIFT) ? GNAW_RECHARGE_CAP : RECHARGE_CAP));
+                int cap = chargeCap(item, player);
                 // Never lower charges already above the cap (overstuffed earlier, Gnaw's Gift since ended)
                 entry.setCharges(Math.max(entry.getCharges(), Math.min(entry.getCharges() + chargeValue, cap)));
                 return;
@@ -93,6 +94,26 @@ public class PlayerActiveFoods {
         }
         foods.add(new ActiveFoodEntry(addItem, chargeValue));
         tickEffects(player, player.level());
+    }
+
+    /** Charges a food gets when first eaten: nutrition x slot count. */
+    public int chargeValue(ItemStack item, Player player){
+        FoodProperties food = item.getItem().getFoodProperties(item, player);
+        return food == null ? 0 : food.getNutrition() * slotCount;
+    }
+
+    /** Most charges re-eating can bring this food to right now: 2x its charge value, 2.5x under Gnaw's Gift. */
+    public int chargeCap(ItemStack item, Player player){
+        return (int) (chargeValue(item, player) * (hasEffect(player, GNAWS_GIFT) ? GNAW_RECHARGE_CAP : RECHARGE_CAP));
+    }
+
+    /** Effectors whose combos matched at the last effect check; read-only view. */
+    public Set<Item> getActiveEffects(){
+        return Collections.unmodifiableSet(activeEffects);
+    }
+
+    public float getPendingDamage(){
+        return pendingDamage;
     }
 
     public boolean addEffect(Item item, Player player){
@@ -227,6 +248,14 @@ public class PlayerActiveFoods {
             // Set directly, so the lastFoodLevel check in onPlayerTick doesn't see this drop; tick charges here instead
             if (cap.hasFoodInList()) cap.tickCharges(player, player.level(), hungerLoss);
         });
+    }
+
+    public static boolean hasNourishment(Player player){
+        return hasEffect(player, NOURISHMENT);
+    }
+
+    public static boolean hasGnawsGift(Player player){
+        return hasEffect(player, GNAWS_GIFT);
     }
 
     private static boolean hasEffect(Player player, ResourceLocation effectId){

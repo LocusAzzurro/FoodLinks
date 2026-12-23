@@ -87,6 +87,8 @@ Neither item is in a creative tab; get them with `/give` or a recipe viewer.
 - `foodlinks:clear_slots` (barrier icon): right-click to clear your active foods and effects.
 - `foodlinks:wildcard` (structure void icon): an ingredient placeholder that matches any slot in an effector recipe.
 
+Debug command: `/foodlinks inspect [player]` (operators, permission level 2) lists the player's foods by charges as `charges / cap (base value)`, marks overstuffed slots, and shows the effects their combos triggered at the last check (every 10 seconds and on eating), hunger and saturation, Nourishment with its pending damage, and Gnaw's Gift.
+
 The `foodlinks:effector_*` items are recipe outputs only. They use the effect's own icon so recipe viewers show which effect a combination activates.
 
 ## Configuration
