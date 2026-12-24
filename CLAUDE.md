@@ -14,14 +14,16 @@ Persona, communication style and pack-wide rules live in the modpack instance's 
 | `food/EffectorTags.java` | All `foodlinks:*_effectors*` tag keys and `effector_skip` |
 | `capability/PlayerActiveFoodsProvider.java` | Capability provider / NBT serializer |
 | `event/CommonEventHandler.java` | Attach capability, copy on clone (clear list on death), brewing cancel (`PotionBrewEvent.Pre` → Mundane) |
+| `event/ModCommonEventHandler.java`, `ClientEventHandler.java` | Mod-bus setup: register the network channel; register the HUD overlay (client) |
 | `recipe/EffectorRecipe.java` | `foodlinks:effector` recipe: 1–5 ingredients, unused slots padded with wildcard predicates, matched with `RecipeMatcher.findMatches` |
 | `item/EffectorItem.java` | Effector outputs: applies effect (20 s, ambient), icon effect, chat message keys |
 | `item/ClearFoodListItem.java` | `clear_slots` debug item |
 | `command/FoodLinksCommand.java` | Debug command `/foodlinks inspect [player]` (permission 2): slots sorted by charges with `charges / cap (base chargeValue)` and an `overstuffed` mark above 2x, effects active at the last check (`EffectorItem.getEffectName`), hunger/saturation, Nourishment + `pendingDamage`, Gnaw's Gift. Plain English output (dev tool, no lang keys) |
 | `registry/ItemRegistry.java` | All items (`clear_slots`, `wildcard`, 23 effectors) |
+| `registry/RecipeRegistry.java` | The `foodlinks:effector` recipe type and serializer |
 | `mixin/FoodDataMixin.java` | Redirects both `Player.heal` calls in `FoodData.tick` |
 | `mixin/compat/` | Optional compat mixins (`foodlinks.compat.mixins.json`, `required: false`, `CompatMixinPlugin` gates each by mod ID). `AsteorBarFoodLevelOverlayMixin`: client, redirects `ConfigAdapter.foodColorNormal()` in AsteorBar's `FoodLevelOverlay.renderOverlay` to amber `0xFFF0A020` under Nourishment, or rose crimson `0xFFC8506E` under Crock Pot's `crockpot:gnaws_gift` (Gnaw wins; Hunger still beats both). `AsteorBarPlayerHealthOverlayMixin`: client, injects into `PlayerHealthOverlay.draw` before `displayHealthText()` (right after AsteorBar's Regeneration sweep) and tiles `textures/gui/comfort_shimmer.png` (90x5) across the bar under FD's Comfort condition (Comfort, saturation 0, hurt, no Regeneration) |
-| `network/` | `ActiveFoodsS2CPacket` syncs the list to the client |
+| `network/` | `ModPacketHandler` (channel `foodlinks:main`); `ActiveFoodsS2CPacket` syncs the list to the client |
 | `client/` | `ActiveFoodsOverlay` (HUD, bottom-left), `EffectorColors` (AGI/STR/DEF/UTI bar colors by tag), `ClientActiveFoodsData` |
 | `src/datagen/.../ModItemModelProvider.java` | Item models: effectors use `mob_effect/<id>` textures; `clear_slots` → barrier, `wildcard` → structure_void |
 
@@ -46,6 +48,7 @@ Persona, communication style and pack-wide rules live in the modpack instance's 
 - Datagen: `.\gradlew.bat runData` → `src/generated/resources/` (committed). The data run passes `--mod foodlinks` explicitly in `build.gradle`.
 - Mixins: `foodlinks.mixins.json` (package `...foodlinks.mixin`, refmap `foodlinks.refmap.json`). The refmap comes from the `org.spongepowered.mixin` Gradle plugin plus the `mixin:0.8.5:processor` annotation processor; `MixinConfigs` is set in the jar manifest. Without the refmap, the mixin fails in production (obfuscated names) while working in dev.
 - Compat mixins: second config `foodlinks.compat.mixins.json`, also listed in `MixinConfigs`. Targets in other mods use `@Mixin(..., remap = false)`; their jars are `compileOnly` from Curse Maven (`curse.maven:<slug>-<projectId>:<fileId>`), never bundled.
+- Every mixin, with the target version it was written against, is listed in the instance's `dev_docs/data/mixins.csv`; update it when adding or changing one.
 
 ## Pitfalls already hit
 

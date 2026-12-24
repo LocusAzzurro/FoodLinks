@@ -3,7 +3,7 @@
 FoodLinks is a Minecraft 1.20.1 Forge mod that grants status effects based on the combination of foods a player has eaten recently. It was written for the **MC Meshi** modpack, where it replaces potion brewing as the source of status effects, but it runs on its own and all of its food-to-effect links are data-driven through item tags and recipes.
 
 - Mod ID: `foodlinks`
-- Version: 0.13
+- Version: 0.17
 - Minecraft 1.20.1, Forge 47.3.0 or newer
 
 ## How it works
@@ -62,12 +62,12 @@ Farmer's Delight's **Nourishment** effect stops hunger from dropping, which woul
 
 This only applies when Farmer's Delight is installed; the effect is looked up by ID (`farmersdelight:nourishment`), so FoodLinks has no hard dependency on it.
 
-### Nourishment and Comfort with AsteorBar
+### Nourishment, Gnaw's Gift and Comfort with AsteorBar
 
-Farmer's Delight shows Nourishment with gold hunger shanks and Comfort with frosty hearts, both drawn over the vanilla bars. AsteorBar cancels the vanilla bars, so neither appears. When AsteorBar is installed, two client-only mixins restore them in AsteorBar's style:
+Farmer's Delight shows Nourishment with gold hunger shanks and Comfort with frosty hearts, and Crock Pot has its own overlay for Gnaw's Gift, all drawn over the vanilla bars. AsteorBar cancels the vanilla bars, so none of them appears. When AsteorBar is installed, two client-only mixins restore them in AsteorBar's style:
 
 - **Nourishment:** the food bar turns amber gold (`0xFFF0A020`) while the player has Nourishment. The Hunger effect's color still takes priority.
-- **Gnaw's Gift** (Crock Pot): the food bar turns rose crimson (`0xFFC8506E`). Crock Pot's own Gnaw hunger overlay is hidden by AsteorBar the same way. Gnaw's Gift wins over Nourishment when both are active.
+- **Gnaw's Gift** (Crock Pot): the food bar turns rose crimson (`0xFFC8506E`). Gnaw's Gift wins over Nourishment when both are active.
 - **Comfort:** a pale frost shimmer scrolls across the health bar (2 px per tick, one glint per 90 px), like AsteorBar's pink Regeneration sweep. It shows under the same condition as Farmer's Delight's own overlay: Comfort, saturation 0, hurt, and no Regeneration.
 
 The mixins are skipped when AsteorBar is absent, and they fail soft (`require = 0`) if a later AsteorBar version changes the methods.
@@ -80,7 +80,7 @@ A mixin into vanilla `FoodData.tick` multiplies the two natural healing calls (s
 
 FoodLinks cancels every brewing stand brew and turns the potions in the stand into Mundane Potions, so status effects come from food instead.
 
-### Debug items
+### Debug items and command
 
 Neither item is in a creative tab; get them with `/give` or a recipe viewer.
 
