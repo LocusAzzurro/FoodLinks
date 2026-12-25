@@ -11,6 +11,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -41,7 +45,7 @@ import java.util.Set;
 
 /**
  * A pixelated ward of light that rises around the player when a food combo starts, or sinks for harmful effects.
- * Purely visual and client-only: it reads the food list the server already syncs and matches it against the
+ * Client-only, with a quiet sound: it reads the food list the server already syncs and matches it against the
  * synced effector recipes, so there is no packet or server logic behind it. Only the local player sees their ring.
  */
 @Mod.EventBusSubscriber(modid = FoodLinks.MODID, value = Dist.CLIENT)
@@ -66,6 +70,9 @@ public class ActivationRing {
     // edge would show as a few huge pixels
     private static final List<int[]> OUTLINE = outline(12);
     private static final List<int[]> OUTLINE_FIRST_PERSON = outline(20);
+
+    private static final ResourceLocation RISE_SOUND = new ResourceLocation(FoodLinks.MODID, "ward.rise");
+    private static final ResourceLocation SINK_SOUND = new ResourceLocation(FoodLinks.MODID, "ward.sink");
 
     private static final List<Ring> RINGS = new ArrayList<>();
     private static final Map<Item, Long> BROKEN_AT = new HashMap<>();
@@ -94,11 +101,22 @@ public class ActivationRing {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || mc.isPaused()) return;
         ticks++;
+        for (Ring ring : RINGS) if (ring.start == ticks) playSound(mc, ring);
         RINGS.removeIf(ring -> ticks - ring.start >= LIFETIME);
         if (seenRevision != ClientActiveFoodsData.getRevision()) {
             seenRevision = ClientActiveFoodsData.getRevision();
             onFoodsSynced(mc.level);
         }
+    }
+
+    /**
+     * Sounds are defined in assets/foodlinks/sounds.json and played by ID, so they need no registered sound event
+     * and a resource pack can replace them.
+     */
+    private static void playSound(Minecraft mc, Ring ring) {
+        // Relative to the listener with no attenuation: only this player hears it, at an even volume
+        mc.getSoundManager().play(new SimpleSoundInstance(ring.harmful ? SINK_SOUND : RISE_SOUND, SoundSource.PLAYERS,
+                1F, 1F, SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true));
     }
 
     private static void onFoodsSynced(ClientLevel level) {
@@ -124,7 +142,8 @@ public class ActivationRing {
                 if (brokenAt != null && ticks - brokenAt <= RESTORE_GRACE) continue;
                 started.add(effectorItem.getIconEffect());
             }
-            long start = ticks;
+            // From the next tick, so the sound check in onClientTick sees every start
+            long start = ticks + 1;
             for (Ring ring : RINGS) start = Math.max(start, ring.start + STAGGER);
             for (MobEffect effect : started) {
                 RINGS.add(new Ring(effect.getColor(), effect.getCategory() == MobEffectCategory.HARMFUL, start));

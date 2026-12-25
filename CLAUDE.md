@@ -24,7 +24,7 @@ Persona, communication style and pack-wide rules live in the modpack instance's 
 | `mixin/FoodDataMixin.java` | Redirects both `Player.heal` calls in `FoodData.tick` |
 | `mixin/compat/` | Optional compat mixins (`foodlinks.compat.mixins.json`, `required: false`, `CompatMixinPlugin` gates each by mod ID). `AsteorBarFoodLevelOverlayMixin`: client, redirects `ConfigAdapter.foodColorNormal()` in AsteorBar's `FoodLevelOverlay.renderOverlay` to amber `0xFFF0A020` under Nourishment, or rose crimson `0xFFC8506E` under Crock Pot's `crockpot:gnaws_gift` (Gnaw wins; Hunger still beats both). `AsteorBarPlayerHealthOverlayMixin`: client, injects into `PlayerHealthOverlay.draw` before `displayHealthText()` (right after AsteorBar's Regeneration sweep) and tiles `textures/gui/comfort_shimmer.png` (90x5) across the bar under FD's Comfort condition (Comfort, saturation 0, hurt, no Regeneration) |
 | `network/` | `ModPacketHandler` (channel `foodlinks:main`); `ActiveFoodsS2CPacket` syncs the list to the client |
-| `client/` | `ActiveFoodsOverlay` (HUD, bottom-left), `EffectorColors` (AGI/STR/DEF/UTI bar colors by tag), `ClientActiveFoodsData` (list plus a sync counter), `ActivationRing` (pixel ward that rises, or sinks for harmful effects, when a combo starts; client-only, no packet: re-matches the synced foods against the synced recipes, drawn as plain geometry in `RenderLevelStageEvent.AFTER_PARTICLES`. First sync after login is the baseline; 200-tick grace for restored combos) |
+| `client/` | `ActiveFoodsOverlay` (HUD, bottom-left), `EffectorColors` (AGI/STR/DEF/UTI bar colors by tag), `ClientActiveFoodsData` (list plus a sync counter), `ActivationRing` (pixel ward that rises, or sinks for harmful effects, when a combo starts; client-only, no packet: re-matches the synced foods against the synced recipes, drawn as plain geometry in `RenderLevelStageEvent.AFTER_PARTICLES`. Sounds `ward.rise`/`ward.sink` are in `assets/foodlinks/sounds.json`, reuse vanilla files and are played by ID, not registered. First sync after login is the baseline; 200-tick grace for restored combos) |
 | `src/datagen/.../ModItemModelProvider.java` | Item models: effectors use `mob_effect/<id>` textures; `clear_slots` → barrier, `wildcard` → structure_void |
 
 ## Mechanics (exact)
@@ -42,7 +42,7 @@ Persona, communication style and pack-wide rules live in the modpack instance's 
 
 - JDK 17 is required; newer JDKs fail with this ForgeGradle setup. If the default `java` is not 17, set `JAVA_HOME` to a JDK 17 before running Gradle (the local path is in `CLAUDE.local.md`):
   `$env:JAVA_HOME = "<path to JDK 17>"; .\gradlew.bat build`
-- Bump `mod_version` in `gradle.properties` for every shipped change (one bump per commit so far; currently 0.19).
+- Bump `mod_version` in `gradle.properties` for every shipped change (one bump per commit so far; currently 0.20).
 - Output: `build/libs/food_links-1.20.1-<version>.jar` (Gradle `mod_id` = `food_links`, used only for the jar name).
 - Deploy: the built jar replaces the previous FoodLinks jar in the modpack instance (keep only one). The exact folder, mod-list row and commit rules are in `CLAUDE.local.md`; the jar swap is committed in the instance repo, separately from this one.
 - Datagen: `.\gradlew.bat runData` → `src/generated/resources/` (committed). The data run passes `--mod foodlinks` explicitly in `build.gradle`.

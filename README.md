@@ -3,7 +3,7 @@
 FoodLinks is a Minecraft 1.20.1 Forge mod that grants status effects based on the combination of foods a player has eaten recently. It was written for the **MC Meshi** modpack, where it replaces potion brewing as the source of status effects, but it runs on its own and all of its food-to-effect links are data-driven through item tags and recipes.
 
 - Mod ID: `foodlinks`
-- Version: 0.19
+- Version: 0.20
 - Minecraft 1.20.1, Forge 47.3.0 or newer
 
 ## How it works
@@ -36,7 +36,9 @@ When an effect starts or stops, the player gets a chat message naming the effect
 
 When a combination starts, a narrow, pixelated ward of light in the effect's color rises around the player from the feet to the head and fades within 1.5 seconds. Harmful effects sink from head to feet instead. It plays once per activation, not on the 10-second refresh, and in first person it stops below eye level, under the crosshair.
 
-The ring is purely visual and client-side: the client works it out from the food list it already receives, so nothing extra is sent and only the player themself sees it. Logging in with a combination already active shows no ring, and neither does restoring one within 10 seconds of it breaking.
+A soft swell (vanilla's enchanting sound, quiet and pitched up, or down for harmful effects) plays with each ward, on the Players volume slider. A resource pack can change it through `assets/foodlinks/sounds.json` (`ward.rise`, `ward.sink`).
+
+The ring and its sound are client-side: the client works it out from the food list it already receives, so nothing extra is sent and only the player themself sees and hears it. Logging in with a combination already active shows no ring, and neither does restoring one within 10 seconds of it breaking.
 
 ### Built-in effectors
 
@@ -180,7 +182,7 @@ FoodLinks（食物链接）是 MC Meshi 整合包的自制模组：根据玩家�
 
 - **活跃食物栏**：玩家目前有 3 个活跃食物栏位（扩展栏位的方式仍在开发中），显示在屏幕左下角。吃下的食物进入栏位，获得 `饱食度 × 栏位数` 点充能；重复吃同一种食物会叠加充能，上限为基础值的 2 倍；栏位已满时，充能最少的食物被挤出。
 - **充能消耗**：饥饿值每下降一次，每个食物扣 1 点充能，归零即离开栏位。死亡时清空栏位。
-- **组合触发效果**：栏位中的食物满足某个“效果配方”（`foodlinks:effector` 类型，基于物品标签）时，获得对应状态效果，每 10 秒刷新一次，持续 20 秒。效果开始或消失时，聊天栏会显示带效果名称的提示语。效果开始时，身边还会有一圈对应颜色的像素光环从脚下升到头顶并淡出（负面效果则从头顶降到脚下），仅自己可见。
+- **组合触发效果**：栏位中的食物满足某个“效果配方”（`foodlinks:effector` 类型，基于物品标签）时，获得对应状态效果，每 10 秒刷新一次，持续 20 秒。效果开始或消失时，聊天栏会显示带效果名称的提示语。效果开始时，身边还会有一圈对应颜色的像素光环从脚下升到头顶并淡出（负面效果则从头顶降到脚下），并伴有轻柔的音效，仅自己可见可闻。
 - **滋养效果**（农夫乐事）：拥有滋养时饥饿值不会自然下降，因此受到伤害会直接扣除饥饿值（每 `最大生命值 / 20` 点伤害扣 1 点）。拥有烹饪锅的「暴食的馈赠」时，可以把同一种食物吃到 2.5 倍的效果储量（平时为 2 倍），效果结束后多出的储量会保留。安装 AsteorBar 时，滋养期间饥饿条显示为金色，暴食的馈赠期间显示为玫红色；舒适生效时生命条上会有霜白色流光。
 - **自然回血随最大生命值放大**：饱和回血和慢速回血的回复量乘以 `最大生命值 / 20`，生命上限越高，回满所需时间不变。
 - **禁用酿造**：酿造台无法酿药，药水会变为“平凡的药水”。

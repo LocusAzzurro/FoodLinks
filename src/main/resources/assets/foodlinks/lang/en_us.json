@@ -51,5 +51,8 @@
   "item.foodlinks.effector_water_breathing": "Activates: Water Breathing",
   "item.foodlinks.effector_fire_resistance": "Activates: Fire Resistance",
 
+  "subtitles.foodlinks.ward.rise": "Ward rises",
+  "subtitles.foodlinks.ward.sink": "Ward sinks",
+
   "":""
 }
