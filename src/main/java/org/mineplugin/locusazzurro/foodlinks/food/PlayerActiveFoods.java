@@ -41,6 +41,8 @@ public class PlayerActiveFoods {
     private long lastEffectTick = 0;
     // Damage taken under Nourishment that hasn't yet added up to a whole hunger point; not saved
     private float pendingDamage = 0;
+    // Item use events that ate a food, so a placed food that fires one isn't counted twice; not saved
+    private int eatEvents = 0;
     public static final int MIN_COUNT = 3;
     public static final int MAX_COUNT = 5;
     // Farmer's Delight's Nourishment; looked up by ID so FoodLinks still runs without Farmer's Delight
@@ -192,17 +194,27 @@ public class PlayerActiveFoods {
     @SubscribeEvent
     public static void onConsumeFood(LivingEntityUseItemEvent.Finish event){
         ItemStack item = event.getItem();
-        if (item.is(EffectorTags.EFFECTOR_SKIP)) return;
         if (item.isEdible() && event.getEntity() instanceof Player player){
-            player.getCapability(PlayerActiveFoodsProvider.PLAYER_ACTIVE_FOODS)
-                    .ifPresent(cap -> {
-                        cap.addFoodEntry(item, player);
-                        cap.tickEffects(player, player.level());
-                        if (!event.getEntity().level().isClientSide())
-                            ModPacketHandler.sendToPlayer(new ActiveFoodsS2CPacket(cap.foods), (ServerPlayer) player);
-                    });
-
+            player.getCapability(PlayerActiveFoodsProvider.PLAYER_ACTIVE_FOODS).ifPresent(cap -> cap.eatEvents++);
+            onFoodEaten(item, player);
         }
+    }
+
+    /** Adds an eaten food to the player's list, checks effects and syncs. */
+    public static void onFoodEaten(ItemStack item, Player player){
+        if (!item.isEdible() || item.is(EffectorTags.EFFECTOR_SKIP)) return;
+        player.getCapability(PlayerActiveFoodsProvider.PLAYER_ACTIVE_FOODS)
+                .ifPresent(cap -> {
+                    cap.addFoodEntry(item, player);
+                    cap.tickEffects(player, player.level());
+                    if (!player.level().isClientSide())
+                        ModPacketHandler.sendToPlayer(new ActiveFoodsS2CPacket(cap.foods), (ServerPlayer) player);
+                });
+    }
+
+    /** How many times the player finished eating an item, by event; only for comparing before and after. */
+    public static int getEatEvents(Player player){
+        return player.getCapability(PlayerActiveFoodsProvider.PLAYER_ACTIVE_FOODS).map(cap -> cap.eatEvents).orElse(0);
     }
 
     @SubscribeEvent

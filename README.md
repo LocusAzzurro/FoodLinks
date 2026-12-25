@@ -3,7 +3,7 @@
 FoodLinks is a Minecraft 1.20.1 Forge mod that grants status effects based on the combination of foods a player has eaten recently. It was written for the **MC Meshi** modpack, where it replaces potion brewing as the source of status effects, but it runs on its own and all of its food-to-effect links are data-driven through item tags and recipes.
 
 - Mod ID: `foodlinks`
-- Version: 0.20
+- Version: 0.21
 - Minecraft 1.20.1, Forge 47.3.0 or newer
 
 ## How it works
@@ -14,6 +14,7 @@ Each player has a short list of **active foods**, shown at the bottom-left of th
 
 - The list holds **3 slots** for now. The code supports 3 to 5 and stores the count per player; ways to unlock more slots are still in development, so every player currently has 3.
 - Each entry has a number of **charges**: `nutrition × slot count` (so `nutrition × 3`).
+- Eating from a **placed block** (cake, pie, feast) counts as eating its slice or serving. Blocks that only give the player plain hunger values need a `<block id>=<item id>` entry in the config of [SOL Carrot Cake Counter](https://github.com/LocusAzzurro/SOL-Carrot-Cake-Counter) (optional), which both mods share.
 - Eating a food that is already in the list does not take a new slot. It adds the same amount again, capped at twice the base value (`2 × nutrition × slot count`). While the player has Crock Pot's **Gnaw's Gift** (eat while full), the cap rises to `2.5 ×`: a glutton can overstuff a food before a trip. The extra charges stay after Gnaw's Gift ends and drain as usual.
 - Eating a new food when the list is full removes the entry with the fewest charges.
 - Foods in the `foodlinks:effector_skip` item tag are ignored entirely.
