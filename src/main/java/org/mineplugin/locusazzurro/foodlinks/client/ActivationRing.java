@@ -11,7 +11,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -32,6 +31,7 @@ import org.mineplugin.locusazzurro.foodlinks.recipe.EffectorRecipe;
 import org.mineplugin.locusazzurro.foodlinks.registry.RecipeRegistry;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -40,26 +40,32 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * A soft ring of light that spreads over the ground from the player's feet when a food combo starts.
+ * A pixelated ward of light that rises around the player when a food combo starts, or sinks for harmful effects.
  * Purely visual and client-only: it reads the food list the server already syncs and matches it against the
  * synced effector recipes, so there is no packet or server logic behind it. Only the local player sees their ring.
  */
 @Mod.EventBusSubscriber(modid = FoodLinks.MODID, value = Dist.CLIENT)
 public class ActivationRing {
 
-    private static final int LIFETIME = 30;
+    private static final int LIFETIME = 28;
     // Rings of combos that start together follow each other instead of overlapping
     private static final int STAGGER = 6;
     // A combo that breaks and is restored within this time gives no new ring. Matches the server's 200-tick
     // effect check, which doesn't notice such a gap either unless the player eats in between.
     private static final int RESTORE_GRACE = 200;
-    private static final float MIN_RADIUS = 0.4F;
-    // Wide enough to clear the hotbar in first person, where the ground only shows from about 2.3 blocks on
-    private static final float MAX_RADIUS = 4.5F;
-    private static final float HALF_WIDTH = 0.14F;
-    private static final float MAX_ALPHA = 0.6F;
-    private static final float HEIGHT = 0.06F;
-    private static final int SEGMENTS = 64;
+    // Same pixel size as blocks and player skins
+    private static final float PIXEL = 1F / 16F;
+    private static final float TOP = 1.8F;
+    // In first person the ward stops below the eyes, so it only crosses the bottom of the view
+    private static final float TOP_FIRST_PERSON = 1.1F;
+    // Opacity of the leading pixel row and the trail behind it
+    private static final float[] ROW_ALPHA = {0.75F, 0.5F, 0.36F, 0.24F, 0.15F, 0.08F};
+    // Trail length per pixel column, repeated around the ward
+    private static final int[] TRAIL = {6, 4, 3, 4, 6, 3, 2, 3};
+    // Pixel edges around a rasterized circle, as {x0, z0, x1, z1}. Wider in first person, where a close-up
+    // edge would show as a few huge pixels
+    private static final List<int[]> OUTLINE = outline(12);
+    private static final List<int[]> OUTLINE_FIRST_PERSON = outline(20);
 
     private static final List<Ring> RINGS = new ArrayList<>();
     private static final Map<Item, Long> BROKEN_AT = new HashMap<>();
@@ -70,7 +76,7 @@ public class ActivationRing {
     private static boolean primed;
     private static long ticks;
 
-    private record Ring(int color, boolean inward, long start) {}
+    private record Ring(int color, boolean harmful, long start) {}
 
     @SubscribeEvent
     public static void onLogin(ClientPlayerNetworkEvent.LoggingIn event) {
@@ -150,7 +156,7 @@ public class ActivationRing {
         Vec3 offset = player.getPosition(partialTick).subtract(event.getCamera().getPosition());
         PoseStack pose = event.getPoseStack();
         pose.pushPose();
-        pose.translate(offset.x, offset.y + HEIGHT, offset.z);
+        pose.translate(offset.x, offset.y, offset.z);
         Matrix4f matrix = pose.last().pose();
 
         RenderSystem.enableBlend();
@@ -161,11 +167,12 @@ public class ActivationRing {
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
 
+        boolean firstPerson = !event.getCamera().isDetached();
         BufferBuilder buffer = Tesselator.getInstance().getBuilder();
         buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         for (Ring ring : RINGS) {
             float progress = (ticks - ring.start + partialTick) / LIFETIME;
-            if (progress > 0F && progress < 1F) drawRing(buffer, matrix, ring, progress);
+            if (progress > 0F && progress < 1F) drawRing(buffer, matrix, ring, progress, firstPerson);
         }
         BufferUploader.drawWithShader(buffer.end());
 
@@ -175,29 +182,57 @@ public class ActivationRing {
         pose.popPose();
     }
 
-    private static void drawRing(BufferBuilder buffer, Matrix4f matrix, Ring ring, float progress) {
-        // Beneficial effects spread outward, harmful ones close in; both ease out
+    private static void drawRing(BufferBuilder buffer, Matrix4f matrix, Ring ring, float progress, boolean firstPerson) {
+        List<int[]> outline = firstPerson ? OUTLINE_FIRST_PERSON : OUTLINE;
         float eased = 1F - (1F - progress) * (1F - progress);
-        float radius = Mth.lerp(ring.inward ? 1F - eased : eased, MIN_RADIUS, MAX_RADIUS);
+        float y = (ring.harmful ? 1F - eased : eased) * (firstPerson ? TOP_FIRST_PERSON : TOP);
+        // The trail follows behind the leading row
+        float rowStep = ring.harmful ? PIXEL : -PIXEL;
         // Quick fade in, long fade out
-        float alpha = MAX_ALPHA * Math.min(1F, progress / 0.15F) * Math.min(1F, (1F - progress) / 0.6F);
-        band(buffer, matrix, ring.color, radius - HALF_WIDTH, 0F, radius, alpha);
-        band(buffer, matrix, ring.color, radius, alpha, radius + HALF_WIDTH, 0F);
+        float fade = Math.min(1F, progress / 0.15F) * Math.min(1F, (1F - progress) / 0.5F);
+        int red = ring.color >> 16 & 255;
+        int green = ring.color >> 8 & 255;
+        int blue = ring.color & 255;
+        for (int i = 0; i < outline.size(); i++) {
+            int[] edge = outline.get(i);
+            float x0 = edge[0] * PIXEL, z0 = edge[1] * PIXEL;
+            float x1 = edge[2] * PIXEL, z1 = edge[3] * PIXEL;
+            for (int row = 0; row < TRAIL[i % TRAIL.length]; row++) {
+                float y0 = y + row * rowStep;
+                // Rows still under the player's feet
+                if (y0 < 0F) continue;
+                float y1 = y0 + PIXEL;
+                int alpha = (int) (ROW_ALPHA[row] * fade * 255F);
+                // The leading row glows: halfway to white
+                int r = row == 0 ? (red + 255) / 2 : red;
+                int g = row == 0 ? (green + 255) / 2 : green;
+                int b = row == 0 ? (blue + 255) / 2 : blue;
+                buffer.vertex(matrix, x0, y0, z0).color(r, g, b, alpha).endVertex();
+                buffer.vertex(matrix, x1, y0, z1).color(r, g, b, alpha).endVertex();
+                buffer.vertex(matrix, x1, y1, z1).color(r, g, b, alpha).endVertex();
+                buffer.vertex(matrix, x0, y1, z0).color(r, g, b, alpha).endVertex();
+            }
+        }
     }
 
-    private static void band(BufferBuilder buffer, Matrix4f matrix, int color, float r0, float a0, float r1, float a1) {
-        float red = (color >> 16 & 255) / 255F;
-        float green = (color >> 8 & 255) / 255F;
-        float blue = (color & 255) / 255F;
-        for (int i = 0; i < SEGMENTS; i++) {
-            float angle0 = Mth.TWO_PI * i / SEGMENTS;
-            float angle1 = Mth.TWO_PI * (i + 1) / SEGMENTS;
-            float x0 = Mth.cos(angle0), z0 = Mth.sin(angle0);
-            float x1 = Mth.cos(angle1), z1 = Mth.sin(angle1);
-            buffer.vertex(matrix, x0 * r0, 0F, z0 * r0).color(red, green, blue, a0).endVertex();
-            buffer.vertex(matrix, x0 * r1, 0F, z0 * r1).color(red, green, blue, a1).endVertex();
-            buffer.vertex(matrix, x1 * r1, 0F, z1 * r1).color(red, green, blue, a1).endVertex();
-            buffer.vertex(matrix, x1 * r0, 0F, z1 * r0).color(red, green, blue, a0).endVertex();
+    private static List<int[]> outline(int radius) {
+        List<int[]> edges = new ArrayList<>();
+        for (int x = -radius; x < radius; x++) {
+            for (int z = -radius; z < radius; z++) {
+                if (!inside(x, z, radius)) continue;
+                if (!inside(x - 1, z, radius)) edges.add(new int[]{x, z, x, z + 1});
+                if (!inside(x + 1, z, radius)) edges.add(new int[]{x + 1, z, x + 1, z + 1});
+                if (!inside(x, z - 1, radius)) edges.add(new int[]{x, z, x + 1, z});
+                if (!inside(x, z + 1, radius)) edges.add(new int[]{x, z + 1, x + 1, z + 1});
+            }
         }
+        // Order by angle, so the trail pattern runs around the ward
+        edges.sort(Comparator.comparingDouble(edge -> Math.atan2(edge[1] + edge[3], edge[0] + edge[2])));
+        return edges;
+    }
+
+    private static boolean inside(int x, int z, int radius) {
+        double dx = x + 0.5, dz = z + 0.5;
+        return dx * dx + dz * dz < radius * radius;
     }
 }
