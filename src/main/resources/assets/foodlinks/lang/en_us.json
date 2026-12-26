@@ -27,6 +27,8 @@
   "foodlinks.message.fade.minecraft.water_breathing": "[%s] Your lungs long for air once more.",
   "foodlinks.message.fade.minecraft.fire_resistance": "[%s] The spicy heat fades; mind the fire.",
 
+  "foodlinks.message.blocked": "[%s] Something you ate holds it back.",
+
   "item.foodlinks.effector_speed_1": "Activates: Speed I",
   "item.foodlinks.effector_speed_2": "Activates: Speed II",
   "item.foodlinks.effector_jump_1": "Activates: Jump Boost I",

@@ -6,7 +6,6 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -40,13 +39,14 @@ public class EffectorItem extends Item {
         effects.accept(player);
     }
 
-    public MobEffect getIconEffect(){
-        return iconEffect;
+    /** Ends the effect if it came from an effector: those are ambient, unlike one from a mob or an arrow. */
+    public void endEffect(Player player){
+        MobEffectInstance instance = player.getEffect(iconEffect);
+        if (instance != null && instance.isAmbient()) player.removeEffect(iconEffect);
     }
 
-    /** Whether this item is an effector for Slowness, of any level. */
-    public static boolean givesSlowness(Item item){
-        return item instanceof EffectorItem effector && effector.iconEffect == MobEffects.MOVEMENT_SLOWDOWN;
+    public MobEffect getIconEffect(){
+        return iconEffect;
     }
 
     /** The effect's name with its level, in the effect's own color (also used by {@code /foodlinks inspect}). */
@@ -72,6 +72,13 @@ public class EffectorItem extends Item {
         String key = "foodlinks.message." + (apply ? "apply." : "fade.") + effectId.getNamespace() + "." + effectId.getPath();
         String fallback = apply ? "[%s] You feel energized by some aura..." : "[%s] You feel some aura fading...";
         return Component.translatableWithFallback(key, fallback, name).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC);
+    }
+
+    /** Chat message for when a food in the list starts to hold this effector's matching combo back. */
+    public Component getBlockedMessage(){
+        MutableComponent name = getEffectName();
+        name.withStyle(style -> style.withStrikethrough(true));
+        return Component.translatable("foodlinks.message.blocked", name).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC);
     }
 
     public static EffectorItem withEffect(MobEffect effect, int amplifier){

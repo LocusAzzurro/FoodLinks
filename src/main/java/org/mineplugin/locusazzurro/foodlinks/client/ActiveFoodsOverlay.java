@@ -2,6 +2,7 @@ package org.mineplugin.locusazzurro.foodlinks.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
@@ -52,28 +53,34 @@ public class ActiveFoodsOverlay {
 
             EffectorColors colors = EffectorColors.itemColors(item);
 
-            int agiColor = colors.agiColor();
-            RenderSystem.setShaderColor(red(agiColor), green(agiColor), blue(agiColor), alpha(agiColor));
-            if (alpha(agiColor) > 0) guiGraphics.blit(SLOT_FILLED, x + 18, yOffset, 0, 0, SLOT_W, SLOT_H, SLOT_W, SLOT_H);
-
-            int strColor = colors.strColor();
-            RenderSystem.setShaderColor(red(strColor), green(strColor), blue(strColor), alpha(strColor));
-            if (alpha(strColor) > 0) guiGraphics.blit(SLOT_FILLED, x + 18 + 7, yOffset, 0, 0, SLOT_W, SLOT_H, SLOT_W, SLOT_H);
-
-            int defColor = colors.defColor();
-            RenderSystem.setShaderColor(red(defColor), green(defColor), blue(defColor), alpha(defColor));
-            if (alpha(defColor) > 0) guiGraphics.blit(SLOT_FILLED, x + 18 + 14, yOffset, 0, 0, SLOT_W, SLOT_H, SLOT_W, SLOT_H);
-
-            int utiColor = colors.utiColor();
-            RenderSystem.setShaderColor(red(utiColor), green(utiColor), blue(utiColor), alpha(utiColor));
-            if (alpha(utiColor) > 0) guiGraphics.blit(SLOT_FILLED, x + 18 + 21, yOffset, 0, 0, SLOT_W, SLOT_H, SLOT_W, SLOT_H);
-
+            drawBar(guiGraphics, colors.agi(), x + 18, yOffset);
+            drawBar(guiGraphics, colors.str(), x + 18 + 7, yOffset);
+            drawBar(guiGraphics, colors.def(), x + 18 + 14, yOffset);
+            drawBar(guiGraphics, colors.uti(), x + 18 + 21, yOffset);
         }
 
         RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
         guiGraphics.pose().popPose();
 
     }));
+
+    // Rows left empty in the middle of a blocker's bar
+    private static final int BLOCKER_GAP = 4;
+
+    /** A full bar for an effect the food gives; for one it blocks, a bar broken in the middle. */
+    private static void drawBar(GuiGraphics guiGraphics, EffectorColors.Bar bar, int x, int y) {
+        int color = bar.color();
+        if (alpha(color) <= 0) return;
+        RenderSystem.setShaderColor(red(color), green(color), blue(color), alpha(color));
+        if (!bar.blocks()) {
+            guiGraphics.blit(SLOT_FILLED, x, y, 0, 0, SLOT_W, SLOT_H, SLOT_W, SLOT_H);
+            return;
+        }
+        int part = (SLOT_H - BLOCKER_GAP) / 2;
+        int lower = SLOT_H - part;
+        guiGraphics.blit(SLOT_FILLED, x, y, 0, 0, SLOT_W, part, SLOT_W, SLOT_H);
+        guiGraphics.blit(SLOT_FILLED, x, y + lower, 0, lower, SLOT_W, part, SLOT_W, SLOT_H);
+    }
 
     private static float red(int colorPacked) {return FastColor.ARGB32.red(colorPacked) / 255.0f;}
     private static float green(int colorPacked) {return FastColor.ARGB32.green(colorPacked) / 255.0f;}

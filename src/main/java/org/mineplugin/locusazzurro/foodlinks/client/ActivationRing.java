@@ -15,11 +15,9 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
@@ -30,14 +28,12 @@ import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
 import org.mineplugin.locusazzurro.foodlinks.FoodLinks;
 import org.mineplugin.locusazzurro.foodlinks.food.ActiveFoodEntry;
+import org.mineplugin.locusazzurro.foodlinks.food.EffectorMatch;
 import org.mineplugin.locusazzurro.foodlinks.item.EffectorItem;
-import org.mineplugin.locusazzurro.foodlinks.recipe.EffectorRecipe;
-import org.mineplugin.locusazzurro.foodlinks.registry.RecipeRegistry;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -78,7 +74,6 @@ public class ActivationRing {
     private static final Map<Item, Long> BROKEN_AT = new HashMap<>();
     private static Set<Item> foodItems = Set.of();
     private static Set<Item> matched = Set.of();
-    private static boolean slownessWarded;
     private static int seenRevision;
     // False until the first food list after login, which only sets the baseline
     private static boolean primed;
@@ -124,12 +119,10 @@ public class ActivationRing {
         Set<Item> newItems = new LinkedHashSet<>();
         for (ActiveFoodEntry entry : ClientActiveFoodsData.getFoods()) newItems.add(entry.getFoodItem());
         // Most syncs only change charges
-        boolean newWarded = ClientActiveFoodsData.isSlownessWarded();
-        if (primed && newItems.equals(foodItems) && newWarded == slownessWarded) return;
+        if (primed && newItems.equals(foodItems)) return;
         foodItems = newItems;
-        slownessWarded = newWarded;
 
-        Set<Item> newMatched = matchEffectors(newItems, level);
+        Set<Item> newMatched = EffectorMatch.of(newItems, level).active();
         for (Item effector : matched) {
             if (!newMatched.contains(effector)) BROKEN_AT.put(effector, ticks);
         }
@@ -155,18 +148,6 @@ public class ActivationRing {
         }
         matched = newMatched;
         primed = true;
-    }
-
-    /** Same match as {@code PlayerActiveFoods.tickEffects}, on the client's copy of the foods and recipes. */
-    private static Set<Item> matchEffectors(Set<Item> items, ClientLevel level) {
-        if (items.isEmpty()) return Set.of();
-        SimpleContainer container = new SimpleContainer(items.stream().map(Item::getDefaultInstance).toArray(ItemStack[]::new));
-        Set<Item> effectors = new HashSet<>();
-        for (EffectorRecipe recipe : level.getRecipeManager().getRecipesFor(RecipeRegistry.EFFECTOR.get(), container, level)) {
-            Item effector = recipe.getResultItem(level.registryAccess()).getItem();
-            if (!(slownessWarded && EffectorItem.givesSlowness(effector))) effectors.add(effector);
-        }
-        return effectors;
     }
 
     @SubscribeEvent

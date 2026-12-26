@@ -3,16 +3,18 @@ package org.mineplugin.locusazzurro.foodlinks.food;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.Item;
 import org.mineplugin.locusazzurro.foodlinks.FoodLinks;
+
+import javax.annotation.Nullable;
+import java.util.Map;
 
 @SuppressWarnings("unused")
 public class EffectorTags {
 
     public static final TagKey<Item> EFFECTOR_SKIP = createTag("effector_skip");
-
-    // Eating one blocks the Slowness combos for a while (PlayerActiveFoods.SLOWNESS_WARD_DURATION)
-    public static final TagKey<Item> SLOWNESS_WARDS = createTag("slowness_wards");
 
     // AGI
     public static final TagKey<Item> SPEED_EFFECTORS = createTag("speed_effectors");
@@ -41,6 +43,29 @@ public class EffectorTags {
     public static final TagKey<Item> NIGHT_VISION_EFFECTORS = createTag("night_vision_effectors");
     public static final TagKey<Item> WATER_BREATHING_EFFECTORS = createTag("water_breathing_effectors");
     public static final TagKey<Item> FIRE_RESISTANCE_EFFECTORS = createTag("fire_resistance_effectors");
+
+    // Foods that block an effect, at every level, while they sit in a slot
+    private static final Map<MobEffect, TagKey<Item>> BLOCKERS = Map.ofEntries(
+            Map.entry(MobEffects.MOVEMENT_SPEED, createTag("speed_blockers")),
+            Map.entry(MobEffects.JUMP, createTag("jump_blockers")),
+            Map.entry(MobEffects.MOVEMENT_SLOWDOWN, createTag("slowness_blockers")),
+            Map.entry(MobEffects.DAMAGE_BOOST, createTag("strength_blockers")),
+            Map.entry(MobEffects.WEAKNESS, createTag("weakness_blockers")),
+            Map.entry(MobEffects.DIG_SPEED, createTag("haste_blockers")),
+            Map.entry(MobEffects.DIG_SLOWDOWN, createTag("fatigue_blockers")),
+            Map.entry(MobEffects.DAMAGE_RESISTANCE, createTag("resistance_blockers")),
+            Map.entry(MobEffects.REGENERATION, createTag("regeneration_blockers")),
+            Map.entry(MobEffects.HEALTH_BOOST, createTag("health_blockers")),
+            Map.entry(MobEffects.NIGHT_VISION, createTag("night_vision_blockers")),
+            Map.entry(MobEffects.WATER_BREATHING, createTag("water_breathing_blockers")),
+            Map.entry(MobEffects.FIRE_RESISTANCE, createTag("fire_resistance_blockers"))
+    );
+
+    /** The tag of foods that block this effect, or null for an effect without one. */
+    @Nullable
+    public static TagKey<Item> blockersOf(MobEffect effect){
+        return BLOCKERS.get(effect);
+    }
 
     private static TagKey<Item> createTag(String path){
         return ItemTags.create(new ResourceLocation(FoodLinks.MODID, path));

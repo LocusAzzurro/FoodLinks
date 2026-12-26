@@ -5,15 +5,12 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.effect.MobEffect;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.common.capabilities.AutoRegisterCapability;
 import net.minecraftforge.event.TickEvent;
@@ -28,8 +25,6 @@ import org.mineplugin.locusazzurro.foodlinks.capability.PlayerActiveFoodsProvide
 import org.mineplugin.locusazzurro.foodlinks.item.EffectorItem;
 import org.mineplugin.locusazzurro.foodlinks.network.ActiveFoodsS2CPacket;
 import org.mineplugin.locusazzurro.foodlinks.network.ModPacketHandler;
-import org.mineplugin.locusazzurro.foodlinks.recipe.EffectorRecipe;
-import org.mineplugin.locusazzurro.foodlinks.registry.RecipeRegistry;
 
 import java.util.*;
 
@@ -40,11 +35,9 @@ public class PlayerActiveFoods {
     private int slotCount;
     private List<ActiveFoodEntry> foods;
     private Set<Item> activeEffects;
+    // Effectors whose combos match but are held back by a blocker food
+    private Set<Item> blockedEffects;
     private long lastEffectTick = 0;
-    // Game time until which the Slowness combos are blocked (0: not at all)
-    private long slownessWardEnd = 0;
-    // Whether the ward held at the last effect check, to tell the client when it starts or ends; not saved
-    private boolean slownessWarded = false;
     // Damage taken under Nourishment that hasn't yet added up to a whole hunger point; not saved
     private float pendingDamage = 0;
     // Item use events that ate a food, so a placed food that fires one isn't counted twice; not saved
@@ -59,13 +52,12 @@ public class PlayerActiveFoods {
     // Charges above 2x are kept after Gnaw's Gift ends and just drain as usual.
     private static final float RECHARGE_CAP = 2.0F;
     private static final float GNAW_RECHARGE_CAP = 2.5F;
-    // How long a food in foodlinks:slowness_wards blocks the Slowness combos: 5 minutes
-    private static final int SLOWNESS_WARD_DURATION = 5 * 60 * 20;
 
     public PlayerActiveFoods(){
         slotCount = MIN_COUNT;
         foods = new ArrayList<>(MAX_COUNT);
         activeEffects = new HashSet<>();
+        blockedEffects = new HashSet<>();
     }
 
     public int getSlotCount(){
@@ -122,22 +114,9 @@ public class PlayerActiveFoods {
         return Collections.unmodifiableSet(activeEffects);
     }
 
-    /** Ticks left in which the Slowness combos are blocked; 0 when they are not. */
-    public long getSlownessWardLeft(Level level){
-        return Math.max(0, slownessWardEnd - level.getGameTime());
-    }
-
-    /** Blocks the Slowness combos for a while and ends the Slowness they already gave. Other Slowness is left alone. */
-    private void startSlownessWard(Player player){
-        slownessWardEnd = player.level().getGameTime() + SLOWNESS_WARD_DURATION;
-        // Effectors give ambient effects; an arrow or a mob doesn't
-        MobEffectInstance slowness = player.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
-        if (slowness != null && slowness.isAmbient()) player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
-    }
-
-    /** The packet that syncs this list to its player. */
-    public ActiveFoodsS2CPacket syncPacket(Level level){
-        return new ActiveFoodsS2CPacket(foods, getSlownessWardLeft(level) > 0);
+    /** Effectors whose combos matched at the last effect check but were blocked by a food; read-only view. */
+    public Set<Item> getBlockedEffects(){
+        return Collections.unmodifiableSet(blockedEffects);
     }
 
     public float getPendingDamage(){
@@ -156,14 +135,13 @@ public class PlayerActiveFoods {
         return !foods.isEmpty();
     }
 
-    /** Empties the slots and ends the Slowness ward (death, clear_slots). */
     public void clearFoodList(){
         this.foods.clear();
-        this.slownessWardEnd = 0;
     }
 
     public void clearEffects(){
         this.activeEffects.clear();
+        this.blockedEffects.clear();
     }
 
     public List<ActiveFoodEntry> getFoods(){
@@ -183,39 +161,33 @@ public class PlayerActiveFoods {
                     itr.remove();
                 }
             }
-            ModPacketHandler.sendToPlayer(syncPacket(level), (ServerPlayer) player);
+            ModPacketHandler.sendToPlayer(new ActiveFoodsS2CPacket(foods), (ServerPlayer) player);
         }
     }
 
     public void tickEffects(Player player, Level level) {
         if (!level.isClientSide()) {
 
-            ItemStack[] itemStacks = new ItemStack[foods.size()];
-            for (int i = 0; i < foods.size(); i++){
-                itemStacks[i] = foods.get(i).getFoodItem().getDefaultInstance();
-            }
+            EffectorMatch match = EffectorMatch.of(foods.stream().map(ActiveFoodEntry::getFoodItem).toList(), level);
 
-            List<EffectorRecipe> recipes = level.getRecipeManager().getRecipesFor(RecipeRegistry.EFFECTOR.get(), new SimpleContainer(itemStacks), level);
-            boolean warded = getSlownessWardLeft(level) > 0;
-            Set<Item> newEffectorItems = Set.copyOf(recipes.stream().map(recipe -> recipe.getResultItem(level.registryAccess()).getItem())
-                    .filter(item -> !(warded && EffectorItem.givesSlowness(item))).toList());
-            if (warded != slownessWarded){
-                slownessWarded = warded;
-                ModPacketHandler.sendToPlayer(syncPacket(level), (ServerPlayer) player);
-            }
-
-            // One message per effect that stops or starts matching, naming the effect (see EffectorItem.getMessage)
+            // One message per effect that stops, gets blocked or starts, naming the effect (see EffectorItem.getMessage)
             for (Item effect : activeEffects){
-                if (!newEffectorItems.contains(effect) && effect instanceof EffectorItem effectorItem)
+                if (!match.active().contains(effect) && !match.blocked().contains(effect) && effect instanceof EffectorItem effectorItem)
                     player.sendSystemMessage(effectorItem.getMessage(false));
             }
-            for (Item effect : newEffectorItems){
+            for (Item effect : match.blocked()){
+                if (!(effect instanceof EffectorItem effectorItem)) continue;
+                if (!blockedEffects.contains(effect)) player.sendSystemMessage(effectorItem.getBlockedMessage());
+                // A blocked effect ends at once instead of running out
+                if (activeEffects.contains(effect)) effectorItem.endEffect(player);
+            }
+            for (Item effect : match.active()){
                 if (!activeEffects.contains(effect) && effect instanceof EffectorItem effectorItem)
                     player.sendSystemMessage(effectorItem.getMessage(true));
             }
 
-            // Copy into a mutable set: Set.copyOf is immutable, and clearEffects() / addEffect() / removeEffect() modify it
-            this.activeEffects = new HashSet<>(newEffectorItems);
+            this.activeEffects = match.active();
+            this.blockedEffects = match.blocked();
 
             this.activeEffects.forEach(effect -> {
                 if (effect instanceof EffectorItem effectorItem) effectorItem.applyEffect(player);
@@ -239,11 +211,10 @@ public class PlayerActiveFoods {
         if (!item.isEdible() || item.is(EffectorTags.EFFECTOR_SKIP)) return;
         player.getCapability(PlayerActiveFoodsProvider.PLAYER_ACTIVE_FOODS)
                 .ifPresent(cap -> {
-                    if (!player.level().isClientSide() && item.is(EffectorTags.SLOWNESS_WARDS)) cap.startSlownessWard(player);
                     cap.addFoodEntry(item, player);
                     cap.tickEffects(player, player.level());
                     if (!player.level().isClientSide())
-                        ModPacketHandler.sendToPlayer(cap.syncPacket(player.level()), (ServerPlayer) player);
+                        ModPacketHandler.sendToPlayer(new ActiveFoodsS2CPacket(cap.foods), (ServerPlayer) player);
                 });
     }
 
@@ -315,7 +286,7 @@ public class PlayerActiveFoods {
         if (event.getLevel().isClientSide) return;
         if (event.getEntity() instanceof ServerPlayer player){
             player.getCapability(PlayerActiveFoodsProvider.PLAYER_ACTIVE_FOODS).ifPresent(cap ->{
-                ModPacketHandler.sendToPlayer(cap.syncPacket(event.getLevel()), player);
+                ModPacketHandler.sendToPlayer(new ActiveFoodsS2CPacket(cap.foods), player);
                 cap.tickEffects(player, event.getLevel());
             });
 
@@ -325,7 +296,6 @@ public class PlayerActiveFoods {
     public void copyFrom(PlayerActiveFoods other){
         this.slotCount = other.slotCount;
         this.foods = new ArrayList<>(other.foods);
-        this.slownessWardEnd = other.slownessWardEnd;
     }
 
     public void saveNBT(CompoundTag tag){
@@ -338,13 +308,8 @@ public class PlayerActiveFoods {
             listTag.add(entryTag);
         }
         tag.put("Foods", listTag);
-        ListTag listTag2 = new ListTag();
-        for (Item effector : activeEffects){
-            StringTag name = StringTag.valueOf(getItemName(effector));
-            listTag2.add(name);
-        }
-        tag.put("Effects", listTag2);
-        tag.putLong("SlownessWardEnd", this.slownessWardEnd);
+        tag.put("Effects", saveItems(activeEffects));
+        tag.put("BlockedEffects", saveItems(blockedEffects));
     }
 
     public void loadNBT(CompoundTag tag){
@@ -356,14 +321,20 @@ public class PlayerActiveFoods {
             foodList.add(new ActiveFoodEntry(parseItem(foodEntry.getString("Food")), foodEntry.getInt("Charges")));
         }
         this.foods = foodList;
-        ListTag effectList = tag.getList("Effects", 8);
-        Set<Item> effectItems = new HashSet<>();
-        for (int j = 0; j < effectList.size(); j++){
-            Item item = parseItem(effectList.getString(j));
-            effectItems.add(item);
-        }
-        this.activeEffects = effectItems;
-        this.slownessWardEnd = tag.getLong("SlownessWardEnd");
+        this.activeEffects = loadItems(tag.getList("Effects", 8));
+        this.blockedEffects = loadItems(tag.getList("BlockedEffects", 8));
+    }
+
+    private ListTag saveItems(Set<Item> items){
+        ListTag list = new ListTag();
+        for (Item item : items) list.add(StringTag.valueOf(getItemName(item)));
+        return list;
+    }
+
+    private Set<Item> loadItems(ListTag list){
+        Set<Item> items = new HashSet<>();
+        for (int i = 0; i < list.size(); i++) items.add(parseItem(list.getString(i)));
+        return items;
     }
 
     private String getItemName(Item item){

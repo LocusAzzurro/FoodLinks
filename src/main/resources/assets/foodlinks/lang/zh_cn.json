@@ -27,6 +27,8 @@
   "foodlinks.message.fade.minecraft.water_breathing": "「%s」海的气息散去，又该换气了。",
   "foodlinks.message.fade.minecraft.fire_resistance": "「%s」辛辣热力消退，当心火焰。",
 
+  "foodlinks.message.blocked": "「%s」被食物栏里的某样食物压住了。",
+
   "item.foodlinks.effector_speed_1": "激活：迅捷 I",
   "item.foodlinks.effector_speed_2": "激活：迅捷 II",
   "item.foodlinks.effector_jump_1": "激活：跳跃提升 I",

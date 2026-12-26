@@ -24,6 +24,7 @@ import org.mineplugin.locusazzurro.foodlinks.item.EffectorItem;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Debug command: {@code /foodlinks inspect [player]} (permission level 2) prints a player's food slots with their
@@ -77,24 +78,29 @@ public class FoodLinksCommand {
             lines.add(line);
         }
 
-        MutableComponent effects = Component.literal("  Effects: ").withStyle(ChatFormatting.GRAY);
-        boolean any = false;
-        for (Item item : cap.getActiveEffects()) {
-            if (!(item instanceof EffectorItem effector)) continue;
-            if (any) effects.append(Component.literal(", ").withStyle(ChatFormatting.GRAY));
-            effects.append(effector.getEffectName());
-            any = true;
-        }
-        if (!any) effects.append(Component.literal("none").withStyle(ChatFormatting.WHITE));
-        lines.add(effects);
+        lines.add(effectLine("  Effects: ", cap.getActiveEffects()));
+        if (!cap.getBlockedEffects().isEmpty()) lines.add(effectLine("  Blocked: ", cap.getBlockedEffects()));
 
         FoodData food = player.getFoodData();
-        lines.add(Component.literal(String.format("  Hunger %d, saturation %.1f | Nourishment: %s (pending damage %.2f) | Gnaw's Gift: %s | Slowness ward: %d s",
+        lines.add(Component.literal(String.format("  Hunger %d, saturation %.1f | Nourishment: %s (pending damage %.2f) | Gnaw's Gift: %s",
                 food.getFoodLevel(), food.getSaturationLevel(),
                 PlayerActiveFoods.hasNourishment(player) ? "yes" : "no", cap.getPendingDamage(),
-                PlayerActiveFoods.hasGnawsGift(player) ? "yes" : "no", cap.getSlownessWardLeft(player.level()) / 20)).withStyle(ChatFormatting.GRAY));
+                PlayerActiveFoods.hasGnawsGift(player) ? "yes" : "no")).withStyle(ChatFormatting.GRAY));
 
         for (Component line : lines) source.sendSuccess(() -> line, false);
         return foods.size();
+    }
+
+    private static Component effectLine(String label, Set<Item> effectors) {
+        MutableComponent line = Component.literal(label).withStyle(ChatFormatting.GRAY);
+        boolean any = false;
+        for (Item item : effectors) {
+            if (!(item instanceof EffectorItem effector)) continue;
+            if (any) line.append(Component.literal(", ").withStyle(ChatFormatting.GRAY));
+            line.append(effector.getEffectName());
+            any = true;
+        }
+        if (!any) line.append(Component.literal("none").withStyle(ChatFormatting.WHITE));
+        return line;
     }
 }
