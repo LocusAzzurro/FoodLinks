@@ -6,6 +6,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import org.mineplugin.locusazzurro.foodlinks.FoodLinks;
 
 import javax.annotation.Nullable;
@@ -15,6 +16,9 @@ import java.util.Map;
 public class EffectorTags {
 
     public static final TagKey<Item> EFFECTOR_SKIP = createTag("effector_skip");
+
+    // One tag per food, listing its forms (whole, slices), e.g. foodlinks:same_food/kelp_roll
+    private static final String SAME_FOOD = "same_food/";
 
     // AGI
     public static final TagKey<Item> SPEED_EFFECTORS = createTag("speed_effectors");
@@ -65,6 +69,14 @@ public class EffectorTags {
     @Nullable
     public static TagKey<Item> blockersOf(MobEffect effect){
         return BLOCKERS.get(effect);
+    }
+
+    /** Whether both count as one food in the list: the same item, or forms of one food (whole and slices). */
+    public static boolean isSameFood(ItemStack food, Item other){
+        if (food.is(other)) return true;
+        ItemStack otherStack = other.getDefaultInstance();
+        return food.getTags().anyMatch(tag -> tag.location().getNamespace().equals(FoodLinks.MODID)
+                && tag.location().getPath().startsWith(SAME_FOOD) && otherStack.is(tag));
     }
 
     private static TagKey<Item> createTag(String path){

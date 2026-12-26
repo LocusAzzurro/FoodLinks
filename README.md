@@ -16,6 +16,7 @@ Each player has a short list of **active foods**, shown at the bottom-left of th
 - Each entry has a number of **charges**: `nutrition × slot count` (so `nutrition × 3`).
 - Eating from a **placed block** (cake, pie, feast) counts as eating its slice or serving. Blocks that only give the player plain hunger values need a `<block id>=<item id>` entry in the config of [SOL Carrot Cake Counter](https://github.com/LocusAzzurro/SOL-Carrot-Cake-Counter) (optional), which both mods share.
 - Eating a food that is already in the list does not take a new slot. It adds the same amount again, capped at twice the base value (`2 × nutrition × slot count`). While the player has Crock Pot's **Gnaw's Gift** (eat while full), the cap rises to `2.5 ×`: a glutton can overstuff a food before a trip. The extra charges stay after Gnaw's Gift ends and drain as usual.
+- A dish **whole and in slices** is one food (item tags `foodlinks:same_food/...`), so the two never sit in the list together. The one eaten last takes over the slot and tops up its charges like eating the same food again; charges never go down.
 - Eating a new food when the list is full removes the entry with the fewest charges.
 - Foods in the `foodlinks:effector_skip` item tag are ignored entirely.
 
@@ -146,6 +147,21 @@ Add it to the matching tag, for example `data/foodlinks/tags/items/haste_effecto
 ### Exclude a food
 
 Foods in `foodlinks:effector_skip` never enter the active list, so eating them neither takes a slot nor changes effects.
+
+### Make a whole and its slices one food
+
+Make one tag per food under `data/foodlinks/tags/items/same_food/`, with any file name, for example `same_food/kelp_roll.json`:
+
+```json
+{
+  "values": [
+    "farmersdelight:kelp_roll",
+    "farmersdelight:kelp_roll_slice"
+  ]
+}
+```
+
+Foods that share such a tag share one slot in the list. The effects are those of the form eaten last, so give both forms the same effect tags if they should match.
 
 ### Make a food block an effect
 

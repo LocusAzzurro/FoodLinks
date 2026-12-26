@@ -80,13 +80,22 @@ public class PlayerActiveFoods {
         // burned meanwhile (slotCount x nutrition / (slotCount x nutrition) = 1 per hunger point), so the bar has room
         // for a food right when it runs out, whatever the slot count.
         int chargeValue = chargeValue(item, player);
-        for (ActiveFoodEntry entry : this.foods){
-            if (item.is(entry.getFoodItem())){
-                int cap = chargeCap(item, player);
-                // Never lower charges already above the cap (overstuffed earlier, Gnaw's Gift since ended)
-                entry.setCharges(Math.max(entry.getCharges(), Math.min(entry.getCharges() + chargeValue, cap)));
-                return;
-            }
+        // A dish whole and in slices is one food: the last one eaten takes over the slot, with its charges
+        int slot = -1;
+        int charges = 0;
+        for (int i = foods.size() - 1; i >= 0; i--){
+            ActiveFoodEntry entry = foods.get(i);
+            if (!EffectorTags.isSameFood(item, entry.getFoodItem())) continue;
+            charges = Math.max(charges, entry.getCharges());
+            // More than one only in lists saved before same foods shared a slot
+            if (slot >= 0) foods.remove(slot);
+            slot = i;
+        }
+        if (slot >= 0){
+            int cap = chargeCap(item, player);
+            // Never lower charges already above the cap (overstuffed earlier, Gnaw's Gift since ended, or eaten whole)
+            foods.set(slot, new ActiveFoodEntry(addItem, Math.max(charges, Math.min(charges + chargeValue, cap))));
+            return;
         }
         if (foods.size() >= slotCount){
             Collections.sort(foods);

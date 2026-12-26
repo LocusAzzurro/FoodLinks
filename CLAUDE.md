@@ -12,7 +12,7 @@ Persona, communication style and pack-wide rules live in the modpack instance's 
 | `food/PlayerActiveFoods.java` | The player capability **and** its Forge event handlers (eat, player tick, damage, join). Charges, slots, effect checks, NBT |
 | `food/ActiveFoodEntry.java` | One slot: item + charges; sorts by charges |
 | `food/EffectorMatch.java` | Matches a food list against the effector recipes and splits the result into active and blocked effectors; shared by `tickEffects` and the client's `ActivationRing` |
-| `food/EffectorTags.java` | All `foodlinks:*_effectors*` tag keys and `effector_skip` |
+| `food/EffectorTags.java` | All `foodlinks:*_effectors*` tag keys and `effector_skip`; `isSameFood` (the `same_food/*` tags) |
 | `capability/PlayerActiveFoodsProvider.java` | Capability provider / NBT serializer |
 | `event/CommonEventHandler.java` | Attach capability, copy on clone (clear list on death), brewing cancel (`PotionBrewEvent.Pre` → Mundane) |
 | `event/ModCommonEventHandler.java`, `ClientEventHandler.java` | Mod-bus setup: register the network channel; register the HUD overlay (client) |
@@ -35,7 +35,7 @@ Persona, communication style and pack-wide rules live in the modpack instance's 
 - Slots: `MIN_COUNT = 3`, `MAX_COUNT = 5`; per-player `slotCount` saved in NBT, starts at 3. `addSlotCount`/`subSlotCount` exist but nothing calls them yet, and there is no config file. Slot manipulation is WIP: the pack has not reached the point where slots unlock.
   - TODO: slot unlocks (how a player gains slots 4 and 5), once the pack's progression needs them (core_foodlinks)
   - TODO: when slots can be unlocked, sync `slotCount` too: the HUD charge bar assumes `max(3, foods shown)` helpings because the client does not know it
-- Charge on eat: `nutrition × slotCount`. Re-eat: `max(charges, min(charges + chargeValue, cap))`, `cap = 2 × chargeValue`, or `2.5 ×` (truncated) under Crock Pot's `crockpot:gnaws_gift` (looked up by ID, soft dep). Gnaw itself (eat while full) is Crock Pot's: `CrockPotEffectsEvent.onFoodRightClick` starts eating past `canEat`. Overstuffed charges persist after Gnaw ends; the `max` keeps a later normal re-eat from cutting them. Full list: sort ascending, drop lowest-charge entry. `effector_skip` items are ignored.
+- Charge on eat: `nutrition × slotCount`. Re-eat: `max(charges, min(charges + chargeValue, cap))`, `cap = 2 × chargeValue`, or `2.5 ×` (truncated) under Crock Pot's `crockpot:gnaws_gift` (looked up by ID, soft dep). Gnaw itself (eat while full) is Crock Pot's: `CrockPotEffectsEvent.onFoodRightClick` starts eating past `canEat`. Overstuffed charges persist after Gnaw ends; the `max` keeps a later normal re-eat from cutting them. Foods sharing a `foodlinks:same_food/*` tag (whole and slices) count as a re-eat of each other: the entry becomes the item eaten last and keeps its charges, so a slice after the whole can sit above 2x its own value. Full list: sort ascending, drop lowest-charge entry. `effector_skip` items are ignored.
 - Placed foods (server only): after a block click, if the player was fed (`eat` ran, or the food level rose) and no item use event counted it already (`eatEvents`; Farmer's Delight pies fire one), the food is added like a normal eat. The item is the one passed to `eat`, else the block's entry in SOL Carrot Cake Counter's `foodList`; unlisted `CakeBlock`/`CandleCakeBlock` blocks use the `minecraft:cake` entry (Amendments swaps in its own cake on the first bite). No item found: nothing is added. Cutting with a knife does not feed the player, so it does not count.
 - Drain: in `PlayerTickEvent` (END), if `lastFoodLevel > foodLevel`, every entry loses 1; `<= 0` removes it.
 - Effect check: on eat and every 200 ticks (`lastEffectTick`). Recipes matched against the slotted items; each result `EffectorItem` applies `MobEffectInstance(effect, 400, amp, true, true)`. Chat message per effect that starts/stops: key `foodlinks.message.<apply|fade>.<ns>.<path>`, fallback English.
@@ -48,7 +48,7 @@ Persona, communication style and pack-wide rules live in the modpack instance's 
 
 - JDK 17 is required; newer JDKs fail with this ForgeGradle setup. If the default `java` is not 17, set `JAVA_HOME` to a JDK 17 before running Gradle (the local path is in `CLAUDE.local.md`):
   `$env:JAVA_HOME = "<path to JDK 17>"; .\gradlew.bat build`
-- Bump `mod_version` in `gradle.properties` for every shipped change (one bump per commit so far; currently 0.24).
+- Bump `mod_version` in `gradle.properties` for every shipped change (one bump per commit so far; currently 0.25).
 - Output: `build/libs/food_links-1.20.1-<version>.jar` (Gradle `mod_id` = `food_links`, used only for the jar name).
 - Deploy: the built jar replaces the previous FoodLinks jar in the modpack instance (keep only one). The exact folder, mod-list row and commit rules are in `CLAUDE.local.md`; the jar swap is committed in the instance repo, separately from this one.
 - Datagen: `.\gradlew.bat runData` → `src/generated/resources/` (committed). The data run passes `--mod foodlinks` explicitly in `build.gradle`.
