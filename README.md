@@ -3,7 +3,7 @@
 FoodLinks is a Minecraft 1.20.1 Forge mod that grants status effects based on the combination of foods a player has eaten recently. It was written for the **MC Meshi** modpack, where it replaces potion brewing as the source of status effects, but it runs on its own and all of its food-to-effect links are data-driven through item tags and recipes.
 
 - Mod ID: `foodlinks`
-- Version: 0.23
+- Version: 0.24
 - Minecraft 1.20.1, Forge 47.3.0 or newer
 
 ## How it works
@@ -63,7 +63,19 @@ The mod ships 23 effector recipes. Each one needs the listed number of foods fro
 
 Out of the box the tags are empty, except `foodlinks:speed_effectors`, which contains `minecraft:melon_slice`. A modpack is expected to fill them (see [For pack makers](#for-pack-makers)).
 
-The four groups (AGI, STR, DEF, UTI) are the four colored bars drawn next to each food in the HUD. A bar lights up in the effect's color when the food is in one of that group's tags (the level I tags for STR and DEF).
+The four groups (AGI, STR, DEF, UTI) are the four gem columns of the HUD.
+
+### Reading the HUD
+
+Each food sits on a wooden board at the bottom-left, with one gem column per group (AGI, STR, DEF, UTI, always in this order):
+
+- **Gem:** the food gives an effect of that group, in the effect's color (level I and II look the same). A faint ring means nothing in that group.
+- **Line:** the gems of a complete combination are joined, and the effect's icon appears above the column. If another gem is in between, the line runs beside the column.
+- **Ring with a red slash:** the food blocks that effect (see [Blockers](#blockers)). Gems of a blocked effect are dimmed; if its combination is complete, the line has a red cut and the icon is slashed.
+- **Two gems in one column:** the food has two effects of that group, or gives one and blocks another (the blocker is on top). Two is the most that is shown.
+- **Bar under the food:** its charge. Full means one helping; a pale part shows what re-eating added on top.
+
+All of this is worked out on the client from the food list it already receives, and only when the foods change.
 
 ### Blockers
 
@@ -72,7 +84,7 @@ A food can also block an effect. While a food from an effect's blocker tag (for 
 - When a matching combination becomes blocked, the player gets one chat message (*"[Speed] Something you ate holds it back."*), and an effect the combination already gave ends at once. Effects from anything else (a mob, an arrow) are not touched.
 - When the blocker leaves its slot and the combination still matches, the effect starts as usual.
 
-In the HUD, a blocked effect shows as a bar in the effect's color with a gap in the middle. A blocker takes a slot like any food and can be an effector for other effects as well. The blocker tags are empty out of the box.
+A blocker takes a slot like any food and can be an effector for other effects as well. The blocker tags are empty out of the box.
 
 ### Nourishment costs hunger when you take damage
 
@@ -194,7 +206,7 @@ All Rights Reserved (as declared in `gradle.properties` / `mods.toml`). The repo
 
 FoodLinks（食物链接）是 MC Meshi 整合包的自制模组：根据玩家最近吃过的食物组合给予状态效果，取代酿造台。
 
-- **活跃食物栏**：玩家目前有 3 个活跃食物栏位（扩展栏位的方式仍在开发中），显示在屏幕左下角。吃下的食物进入栏位，获得 `饱食度 × 栏位数` 点充能；重复吃同一种食物会叠加充能，上限为基础值的 2 倍；栏位已满时，充能最少的食物被挤出。
+- **活跃食物栏**：玩家目前有 3 个活跃食物栏位（扩展栏位的方式仍在开发中），显示在屏幕左下角：每种食物一块木板，四列宝石对应四组效果，组合完成时宝石连线并显示效果图标，带红色斜线的空心宝石表示该食物阻挡此效果，食物下方的小条为剩余充能。吃下的食物进入栏位，获得 `饱食度 × 栏位数` 点充能；重复吃同一种食物会叠加充能，上限为基础值的 2 倍；栏位已满时，充能最少的食物被挤出。
 - **充能消耗**：饥饿值每下降一次，每个食物扣 1 点充能，归零即离开栏位。死亡时清空栏位。
 - **组合触发效果**：栏位中的食物满足某个“效果配方”（`foodlinks:effector` 类型，基于物品标签）时，获得对应状态效果，每 10 秒刷新一次，持续 20 秒。效果开始或消失时，聊天栏会显示带效果名称的提示语。效果开始时，身边还会有一圈对应颜色的像素光环从脚下升到头顶并淡出（负面效果则从头顶降到脚下），并伴有轻柔的音效，仅自己可见可闻。
 - **阻挡效果**：带有某效果阻挡标签（如 `foodlinks:speed_blockers`）的食物留在栏位中时，食物组合无法触发该效果（所有等级）；已触发的会立即结束，并在聊天栏提示一次。该食物离开栏位后恢复正常。
