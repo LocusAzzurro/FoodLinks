@@ -3,7 +3,7 @@
 FoodLinks is a Minecraft 1.20.1 Forge mod that grants status effects based on the combination of foods a player has eaten recently. It was written for the **MC Meshi** modpack, where it replaces potion brewing as the source of status effects, but it runs on its own and all of its food-to-effect links are data-driven through item tags and recipes.
 
 - Mod ID: `foodlinks`
-- Version: 0.21
+- Version: 0.22
 - Minecraft 1.20.1, Forge 47.3.0 or newer
 
 ## How it works
@@ -65,6 +65,10 @@ Out of the box the tags are empty, except `foodlinks:speed_effectors`, which con
 
 The four groups (AGI, STR, DEF, UTI) are the four colored bars drawn next to each food in the HUD. A bar lights up in the effect's color when the food is in one of that group's tags (the level I tags for STR and DEF).
 
+### Slowness ward
+
+Eating a food in the `foodlinks:slowness_wards` item tag blocks the Slowness combinations for 5 minutes: no effect, no message and no ring. A Slowness that a combination already gave ends at once, and Slowness from anything else (an arrow, a mob) is not affected. If the combination is still in the list when the ward runs out, the Slowness starts then. Eating another one restarts the 5 minutes, and dying ends the ward. The tag is empty out of the box.
+
 ### Nourishment costs hunger when you take damage
 
 Farmer's Delight's **Nourishment** effect stops hunger from dropping, which would also freeze the charges. While a player has Nourishment, damage takes hunger directly instead: **1 hunger point per `max(1, maxHP / 20)` damage** (1 per HP at 20 max HP), using the final damage after armor and other mods. Smaller hits add up until they reach a whole point. Every active food loses the same number of charges. An empty hunger bar cannot drop further.
@@ -96,7 +100,7 @@ Neither item is in a creative tab; get them with `/give` or a recipe viewer.
 - `foodlinks:clear_slots` (barrier icon): right-click to clear your active foods and effects.
 - `foodlinks:wildcard` (structure void icon): an ingredient placeholder that matches any slot in an effector recipe.
 
-Debug command: `/foodlinks inspect [player]` (operators, permission level 2) lists the player's foods by charges as `charges / cap (base value)`, marks overstuffed slots, and shows the effects their combos triggered at the last check (every 10 seconds and on eating), hunger and saturation, Nourishment with its pending damage, and Gnaw's Gift.
+Debug command: `/foodlinks inspect [player]` (operators, permission level 2) lists the player's foods by charges as `charges / cap (base value)`, marks overstuffed slots, and shows the effects their combos triggered at the last check (every 10 seconds and on eating), hunger and saturation, Nourishment with its pending damage, Gnaw's Gift, and the seconds left on the Slowness ward.
 
 The `foodlinks:effector_*` items are recipe outputs only. They use the effect's own icon so recipe viewers show which effect a combination activates.
 
@@ -125,6 +129,10 @@ Add it to the matching tag, for example `data/foodlinks/tags/items/haste_effecto
 ### Exclude a food
 
 Foods in `foodlinks:effector_skip` never enter the active list, so eating them neither takes a slot nor changes effects.
+
+### Make a food block Slowness
+
+Add it to `foodlinks:slowness_wards` (see [Slowness ward](#slowness-ward)). It can be an effector as well.
 
 ### Write or replace an effector recipe
 
@@ -184,6 +192,7 @@ FoodLinks（食物链接）是 MC Meshi 整合包的自制模组：根据玩家�
 - **活跃食物栏**：玩家目前有 3 个活跃食物栏位（扩展栏位的方式仍在开发中），显示在屏幕左下角。吃下的食物进入栏位，获得 `饱食度 × 栏位数` 点充能；重复吃同一种食物会叠加充能，上限为基础值的 2 倍；栏位已满时，充能最少的食物被挤出。
 - **充能消耗**：饥饿值每下降一次，每个食物扣 1 点充能，归零即离开栏位。死亡时清空栏位。
 - **组合触发效果**：栏位中的食物满足某个“效果配方”（`foodlinks:effector` 类型，基于物品标签）时，获得对应状态效果，每 10 秒刷新一次，持续 20 秒。效果开始或消失时，聊天栏会显示带效果名称的提示语。效果开始时，身边还会有一圈对应颜色的像素光环从脚下升到头顶并淡出（负面效果则从头顶降到脚下），并伴有轻柔的音效，仅自己可见可闻。
+- **缓慢抵御**：吃下 `foodlinks:slowness_wards` 标签中的食物后，5 分钟内食物组合不会触发缓慢，已由组合触发的缓慢也会立即结束；其他来源的缓慢不受影响。
 - **滋养效果**（农夫乐事）：拥有滋养时饥饿值不会自然下降，因此受到伤害会直接扣除饥饿值（每 `最大生命值 / 20` 点伤害扣 1 点）。拥有烹饪锅的「暴食的馈赠」时，可以把同一种食物吃到 2.5 倍的效果储量（平时为 2 倍），效果结束后多出的储量会保留。安装 AsteorBar 时，滋养期间饥饿条显示为金色，暴食的馈赠期间显示为玫红色；舒适生效时生命条上会有霜白色流光。
 - **自然回血随最大生命值放大**：饱和回血和慢速回血的回复量乘以 `最大生命值 / 20`，生命上限越高，回满所需时间不变。
 - **禁用酿造**：酿造台无法酿药，药水会变为“平凡的药水”。

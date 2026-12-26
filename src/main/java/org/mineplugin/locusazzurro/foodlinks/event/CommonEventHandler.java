@@ -17,7 +17,6 @@ import net.minecraftforge.fml.common.Mod;
 import org.mineplugin.locusazzurro.foodlinks.FoodLinks;
 import org.mineplugin.locusazzurro.foodlinks.food.PlayerActiveFoods;
 import org.mineplugin.locusazzurro.foodlinks.capability.PlayerActiveFoodsProvider;
-import org.mineplugin.locusazzurro.foodlinks.network.ActiveFoodsS2CPacket;
 import org.mineplugin.locusazzurro.foodlinks.network.ModPacketHandler;
 
 
@@ -46,7 +45,7 @@ public class CommonEventHandler {
                     if (event.isWasDeath())
                         newCap.clearFoodList();
                     if (!playerNew.level().isClientSide())
-                        ModPacketHandler.sendToPlayer(new ActiveFoodsS2CPacket(newCap.getFoods()), (ServerPlayer) playerNew);
+                        ModPacketHandler.sendToPlayer(newCap.syncPacket(playerNew.level()), (ServerPlayer) playerNew);
                 }));
         playerOld.invalidateCaps();
     }

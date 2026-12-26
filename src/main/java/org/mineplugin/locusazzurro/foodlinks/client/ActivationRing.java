@@ -78,6 +78,7 @@ public class ActivationRing {
     private static final Map<Item, Long> BROKEN_AT = new HashMap<>();
     private static Set<Item> foodItems = Set.of();
     private static Set<Item> matched = Set.of();
+    private static boolean slownessWarded;
     private static int seenRevision;
     // False until the first food list after login, which only sets the baseline
     private static boolean primed;
@@ -123,8 +124,10 @@ public class ActivationRing {
         Set<Item> newItems = new LinkedHashSet<>();
         for (ActiveFoodEntry entry : ClientActiveFoodsData.getFoods()) newItems.add(entry.getFoodItem());
         // Most syncs only change charges
-        if (primed && newItems.equals(foodItems)) return;
+        boolean newWarded = ClientActiveFoodsData.isSlownessWarded();
+        if (primed && newItems.equals(foodItems) && newWarded == slownessWarded) return;
         foodItems = newItems;
+        slownessWarded = newWarded;
 
         Set<Item> newMatched = matchEffectors(newItems, level);
         for (Item effector : matched) {
@@ -160,7 +163,8 @@ public class ActivationRing {
         SimpleContainer container = new SimpleContainer(items.stream().map(Item::getDefaultInstance).toArray(ItemStack[]::new));
         Set<Item> effectors = new HashSet<>();
         for (EffectorRecipe recipe : level.getRecipeManager().getRecipesFor(RecipeRegistry.EFFECTOR.get(), container, level)) {
-            effectors.add(recipe.getResultItem(level.registryAccess()).getItem());
+            Item effector = recipe.getResultItem(level.registryAccess()).getItem();
+            if (!(slownessWarded && EffectorItem.givesSlowness(effector))) effectors.add(effector);
         }
         return effectors;
     }

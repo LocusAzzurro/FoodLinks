@@ -11,6 +11,9 @@ public class EffectorTags {
 
     public static final TagKey<Item> EFFECTOR_SKIP = createTag("effector_skip");
 
+    // Eating one blocks the Slowness combos for a while (PlayerActiveFoods.SLOWNESS_WARD_DURATION)
+    public static final TagKey<Item> SLOWNESS_WARDS = createTag("slowness_wards");
+
     // AGI
     public static final TagKey<Item> SPEED_EFFECTORS = createTag("speed_effectors");
     public static final TagKey<Item> JUMP_EFFECTORS = createTag("jump_effectors");

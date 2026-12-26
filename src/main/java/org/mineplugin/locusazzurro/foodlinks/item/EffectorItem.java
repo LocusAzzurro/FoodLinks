@@ -6,6 +6,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -41,6 +42,11 @@ public class EffectorItem extends Item {
 
     public MobEffect getIconEffect(){
         return iconEffect;
+    }
+
+    /** Whether this item is an effector for Slowness, of any level. */
+    public static boolean givesSlowness(Item item){
+        return item instanceof EffectorItem effector && effector.iconEffect == MobEffects.MOVEMENT_SLOWDOWN;
     }
 
     /** The effect's name with its level, in the effect's own color (also used by {@code /foodlinks inspect}). */

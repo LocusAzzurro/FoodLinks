@@ -89,10 +89,10 @@ public class FoodLinksCommand {
         lines.add(effects);
 
         FoodData food = player.getFoodData();
-        lines.add(Component.literal(String.format("  Hunger %d, saturation %.1f | Nourishment: %s (pending damage %.2f) | Gnaw's Gift: %s",
+        lines.add(Component.literal(String.format("  Hunger %d, saturation %.1f | Nourishment: %s (pending damage %.2f) | Gnaw's Gift: %s | Slowness ward: %d s",
                 food.getFoodLevel(), food.getSaturationLevel(),
                 PlayerActiveFoods.hasNourishment(player) ? "yes" : "no", cap.getPendingDamage(),
-                PlayerActiveFoods.hasGnawsGift(player) ? "yes" : "no")).withStyle(ChatFormatting.GRAY));
+                PlayerActiveFoods.hasGnawsGift(player) ? "yes" : "no", cap.getSlownessWardLeft(player.level()) / 20)).withStyle(ChatFormatting.GRAY));
 
         for (Component line : lines) source.sendSuccess(() -> line, false);
         return foods.size();
