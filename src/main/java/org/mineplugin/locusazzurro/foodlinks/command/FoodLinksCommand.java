@@ -66,8 +66,8 @@ public class FoodLinksCommand {
         for (int i = 0; i < foods.size(); i++) {
             ActiveFoodEntry entry = foods.get(i);
             ItemStack stack = entry.getFoodItem().getDefaultInstance();
-            int value = cap.chargeValue(stack, player);
-            int max = cap.chargeCap(stack, player);
+            int value = cap.fullCharge(entry.getFoodItem(), player);
+            int max = cap.chargeCap(entry.getFoodItem(), player);
             MutableComponent line = Component.literal("  " + (i + 1) + ". ").withStyle(ChatFormatting.GRAY)
                     .append(stack.getHoverName().copy().withStyle(ChatFormatting.WHITE))
                     .append(Component.literal("  " + entry.getCharges()).withStyle(ChatFormatting.AQUA))

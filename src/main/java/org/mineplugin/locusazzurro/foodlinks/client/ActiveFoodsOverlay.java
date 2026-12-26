@@ -4,12 +4,9 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RecipesUpdatedEvent;
@@ -19,7 +16,6 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.mineplugin.locusazzurro.foodlinks.FoodLinks;
 import org.mineplugin.locusazzurro.foodlinks.food.ActiveFoodEntry;
-import org.mineplugin.locusazzurro.foodlinks.food.PlayerActiveFoods;
 
 import java.util.List;
 
@@ -76,7 +72,7 @@ public class ActiveFoodsOverlay {
 
         pose.translate(0, 0, 40);
         for (int row = 0; row < foods.size(); row++) {
-            drawCharge(guiGraphics, foods.get(row), foods.size(), mc.player, FoodRowsLayout.rowY(row));
+            drawCharge(guiGraphics, foods.get(row), FoodRowsLayout.rowY(row));
         }
         for (FoodRowsLayout.Rect line : layout.lines()) drawRect(guiGraphics, line);
         // Fills leave blending off
@@ -115,15 +111,10 @@ public class ActiveFoodsOverlay {
         stale = true;
     }
 
-    /**
-     * Like a durability bar: full after one helping, with a pale part for what re-eating added on top. The slot count
-     * isn't synced; it is 3 for everyone so far, and more foods than that show a higher one.
-     */
-    private static void drawCharge(GuiGraphics guiGraphics, ActiveFoodEntry entry, int foodCount, LocalPlayer player, int y) {
-        ItemStack stack = entry.getFoodItem().getDefaultInstance();
-        FoodProperties food = entry.getFoodItem().getFoodProperties(stack, player);
-        if (food == null || food.getNutrition() <= 0) return;
-        float helpings = (float) entry.getCharges() / (food.getNutrition() * Math.max(PlayerActiveFoods.MIN_COUNT, foodCount));
+    /** Like a durability bar: full after one whole food, with a pale part for what eating more added on top. */
+    private static void drawCharge(GuiGraphics guiGraphics, ActiveFoodEntry entry, int y) {
+        if (entry.getFullCharge() <= 0) return;
+        float helpings = (float) entry.getCharges() / entry.getFullCharge();
         float filled = Mth.clamp(helpings, 0F, 1F);
         guiGraphics.fill(2, y + 14, 2 + CHARGE_W, y + 16, 0xFF000000);
         guiGraphics.fill(2, y + 14, 2 + Mth.ceil(CHARGE_W * filled), y + 15, 0xFF000000 | Mth.hsvToRgb(filled / 3F, 1F, 1F));

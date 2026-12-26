@@ -72,29 +72,31 @@ public class PlayerActiveFoods {
         this.slotCount = Math.max(MIN_COUNT, --slotCount);
     }
 
-    /** @param nutrition what this meal restored; a bite of a whole dish gives only its share of the charges */
+    /**
+     * The slot always holds the whole food; a slice or bite adds its share of the whole's charges.
+     * @param nutrition what this meal restored, for a bite of a placed dish whose item is the whole dish
+     */
     @SuppressWarnings("ConstantConditions")
     public void addFoodEntry(ItemStack item, Player player, int nutrition){
         if (item.is(EffectorTags.EFFECTOR_SKIP)) return;
-        Item addItem = item.getItem();
+        Item addItem = WholeFoods.wholeOf(item.getItem());
         // Charge scales with slot count: re-eating each slotted food as it runs out then refills exactly the hunger
         // burned meanwhile (slotCount x nutrition / (slotCount x nutrition) = 1 per hunger point), so the bar has room
         // for a food right when it runs out, whatever the slot count.
         int chargeValue = (int) Math.min(chargeValue(item, player), (long) nutrition * slotCount);
-        // A dish whole and in slices is one food: the last one eaten takes over the slot, with its charges
         int slot = -1;
         int charges = 0;
         for (int i = foods.size() - 1; i >= 0; i--){
             ActiveFoodEntry entry = foods.get(i);
-            if (!EffectorTags.isSameFood(item, entry.getFoodItem())) continue;
+            if (WholeFoods.wholeOf(entry.getFoodItem()) != addItem) continue;
             charges = Math.max(charges, entry.getCharges());
-            // More than one only in lists saved before same foods shared a slot
+            // A slice, or more than one entry, only in lists saved before the whole food took the slot
             if (slot >= 0) foods.remove(slot);
             slot = i;
         }
         if (slot >= 0){
-            int cap = chargeCap(item, player);
-            // Never lower charges already above the cap (overstuffed earlier, Gnaw's Gift since ended, or eaten whole)
+            int cap = chargeCap(addItem, player);
+            // Never lower charges already above the cap (overstuffed earlier, Gnaw's Gift since ended)
             foods.set(slot, new ActiveFoodEntry(addItem, Math.max(charges, Math.min(charges + chargeValue, cap))));
             return;
         }
@@ -108,15 +110,20 @@ public class PlayerActiveFoods {
         tickEffects(player, player.level());
     }
 
-    /** Charges a food gets when first eaten: nutrition x slot count. */
+    /** Charges eating this item adds: nutrition x slot count. */
     public int chargeValue(ItemStack item, Player player){
         FoodProperties food = item.getItem().getFoodProperties(item, player);
         return food == null ? 0 : food.getNutrition() * slotCount;
     }
 
-    /** Most charges re-eating can bring this food to right now: 2x its charge value, 2.5x under Gnaw's Gift. */
-    public int chargeCap(ItemStack item, Player player){
-        return (int) (chargeValue(item, player) * (hasEffect(player, GNAWS_GIFT) ? GNAW_RECHARGE_CAP : RECHARGE_CAP));
+    /** Charges of a slotted food eaten whole: the length of its bar. */
+    public int fullCharge(Item food, Player player){
+        return WholeFoods.fullNutrition(food, player) * slotCount;
+    }
+
+    /** Most charges eating can bring a slotted food to right now: 2x its full charge, 2.5x under Gnaw's Gift. */
+    public int chargeCap(Item food, Player player){
+        return (int) (fullCharge(food, player) * (hasEffect(player, GNAWS_GIFT) ? GNAW_RECHARGE_CAP : RECHARGE_CAP));
     }
 
     /** Effectors whose combos matched at the last effect check; read-only view. */
@@ -158,6 +165,12 @@ public class PlayerActiveFoods {
         return foods;
     }
 
+    /** Sends the list to the player's client, with the full charge of each food for its bar. */
+    public void sync(ServerPlayer player){
+        for (ActiveFoodEntry entry : foods) entry.setFullCharge(fullCharge(entry.getFoodItem(), player));
+        ModPacketHandler.sendToPlayer(new ActiveFoodsS2CPacket(foods), player);
+    }
+
     public void tickCharges(Player player, Level level) {
         tickCharges(player, level, 1);
     }
@@ -171,7 +184,7 @@ public class PlayerActiveFoods {
                     itr.remove();
                 }
             }
-            ModPacketHandler.sendToPlayer(new ActiveFoodsS2CPacket(foods), (ServerPlayer) player);
+            sync((ServerPlayer) player);
         }
     }
 
@@ -229,7 +242,7 @@ public class PlayerActiveFoods {
                     cap.addFoodEntry(item, player, nutrition);
                     cap.tickEffects(player, player.level());
                     if (!player.level().isClientSide())
-                        ModPacketHandler.sendToPlayer(new ActiveFoodsS2CPacket(cap.foods), (ServerPlayer) player);
+                        cap.sync((ServerPlayer) player);
                 });
     }
 
@@ -301,7 +314,7 @@ public class PlayerActiveFoods {
         if (event.getLevel().isClientSide) return;
         if (event.getEntity() instanceof ServerPlayer player){
             player.getCapability(PlayerActiveFoodsProvider.PLAYER_ACTIVE_FOODS).ifPresent(cap ->{
-                ModPacketHandler.sendToPlayer(new ActiveFoodsS2CPacket(cap.foods), player);
+                cap.sync(player);
                 cap.tickEffects(player, event.getLevel());
             });
 

@@ -9,6 +9,8 @@ public class ActiveFoodEntry implements Comparable<ActiveFoodEntry>{
 
     private int charges;
     private final Item foodItem;
+    // Charges of the food eaten whole; only set for the sync packet, not saved
+    private int fullCharge;
 
     public ActiveFoodEntry(Item foodItem, int charges){
         this.charges = charges;
@@ -31,6 +33,14 @@ public class ActiveFoodEntry implements Comparable<ActiveFoodEntry>{
         this.charges += charges;
     }
 
+    public int getFullCharge() {
+        return fullCharge;
+    }
+
+    public void setFullCharge(int fullCharge) {
+        this.fullCharge = fullCharge;
+    }
+
     public Item getFoodItem() {
         return foodItem;
     }
@@ -38,12 +48,15 @@ public class ActiveFoodEntry implements Comparable<ActiveFoodEntry>{
     public static ActiveFoodEntry readFromBuffer(FriendlyByteBuf buf){
         ItemStack itemStack = buf.readItem();
         int charges = buf.readInt();
-        return new ActiveFoodEntry(itemStack.getItem(), charges);
+        ActiveFoodEntry entry = new ActiveFoodEntry(itemStack.getItem(), charges);
+        entry.setFullCharge(buf.readInt());
+        return entry;
     }
 
     public static void writeToBuffer(FriendlyByteBuf buf, ActiveFoodEntry foodEntry){
         buf.writeItem(foodEntry.foodItem.getDefaultInstance());
         buf.writeInt(foodEntry.charges);
+        buf.writeInt(foodEntry.fullCharge);
     }
 
     @Override
