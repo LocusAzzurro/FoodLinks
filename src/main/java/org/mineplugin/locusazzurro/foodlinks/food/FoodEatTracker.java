@@ -11,6 +11,9 @@ public interface FoodEatTracker {
     /** Whether any {@code eat} method ran since the last reset. */
     boolean foodlinks$hasEaten();
 
+    /** Total nutrition passed to {@code eat} since the last reset. */
+    int foodlinks$getEatenNutrition();
+
     /** The item passed to {@code eat}, or null if the caller only gave nutrition values. */
     @Nullable
     Item foodlinks$getEatenItem();

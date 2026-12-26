@@ -55,7 +55,15 @@ public abstract class ServerPlayerGameModeMixin {
         // Farmer's Delight pies do fire the item use event, so they are already counted
         if (PlayerActiveFoods.getEatEvents(player) != foodlinks$eventsBefore) return;
         Item food = tracker.foodlinks$getEatenItem();
-        if (food == null) food = PlacedFoods.getFoodItem(block);
-        if (food != null) PlayerActiveFoods.onFoodEaten(food.getDefaultInstance(), player);
+        if (food != null) {
+            PlayerActiveFoods.onFoodEaten(food.getDefaultInstance(), player);
+            return;
+        }
+        food = PlacedFoods.getFoodItem(block);
+        if (food == null) return;
+        // The listed item may be the whole dish, so charge only what this bite restored. A block that raises the food
+        // level directly gives no nutrition value: charge the item's own.
+        int nutrition = tracker.foodlinks$hasEaten() ? tracker.foodlinks$getEatenNutrition() : Integer.MAX_VALUE;
+        PlayerActiveFoods.onFoodEaten(food.getDefaultInstance(), player, nutrition);
     }
 }

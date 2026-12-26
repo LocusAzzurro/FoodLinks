@@ -72,14 +72,15 @@ public class PlayerActiveFoods {
         this.slotCount = Math.max(MIN_COUNT, --slotCount);
     }
 
+    /** @param nutrition what this meal restored; a bite of a whole dish gives only its share of the charges */
     @SuppressWarnings("ConstantConditions")
-    public void addFoodEntry(ItemStack item, Player player){
+    public void addFoodEntry(ItemStack item, Player player, int nutrition){
         if (item.is(EffectorTags.EFFECTOR_SKIP)) return;
         Item addItem = item.getItem();
         // Charge scales with slot count: re-eating each slotted food as it runs out then refills exactly the hunger
         // burned meanwhile (slotCount x nutrition / (slotCount x nutrition) = 1 per hunger point), so the bar has room
         // for a food right when it runs out, whatever the slot count.
-        int chargeValue = chargeValue(item, player);
+        int chargeValue = (int) Math.min(chargeValue(item, player), (long) nutrition * slotCount);
         // A dish whole and in slices is one food: the last one eaten takes over the slot, with its charges
         int slot = -1;
         int charges = 0;
@@ -217,10 +218,15 @@ public class PlayerActiveFoods {
 
     /** Adds an eaten food to the player's list, checks effects and syncs. */
     public static void onFoodEaten(ItemStack item, Player player){
+        onFoodEaten(item, player, Integer.MAX_VALUE);
+    }
+
+    /** @param nutrition what this meal restored, if less than the item's own nutrition: one bite of a placed dish */
+    public static void onFoodEaten(ItemStack item, Player player, int nutrition){
         if (!item.isEdible() || item.is(EffectorTags.EFFECTOR_SKIP)) return;
         player.getCapability(PlayerActiveFoodsProvider.PLAYER_ACTIVE_FOODS)
                 .ifPresent(cap -> {
-                    cap.addFoodEntry(item, player);
+                    cap.addFoodEntry(item, player, nutrition);
                     cap.tickEffects(player, player.level());
                     if (!player.level().isClientSide())
                         ModPacketHandler.sendToPlayer(new ActiveFoodsS2CPacket(cap.foods), (ServerPlayer) player);

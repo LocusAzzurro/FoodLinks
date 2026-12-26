@@ -18,11 +18,14 @@ public abstract class FoodDataEatMixin implements FoodEatTracker {
     @Unique
     private boolean foodlinks$eaten;
     @Unique
+    private int foodlinks$eatenNutrition;
+    @Unique
     private Item foodlinks$eatenItem;
 
     @Inject(method = "eat(IF)V", at = @At("HEAD"))
     private void foodlinks$onEat(int nutrition, float saturationModifier, CallbackInfo ci) {
         foodlinks$eaten = true;
+        foodlinks$eatenNutrition += nutrition;
     }
 
     // Forge's own overload, so its name is not remapped; the vanilla (Item, ItemStack) one calls it
@@ -35,12 +38,18 @@ public abstract class FoodDataEatMixin implements FoodEatTracker {
     @Override
     public void foodlinks$resetEaten() {
         foodlinks$eaten = false;
+        foodlinks$eatenNutrition = 0;
         foodlinks$eatenItem = null;
     }
 
     @Override
     public boolean foodlinks$hasEaten() {
         return foodlinks$eaten;
+    }
+
+    @Override
+    public int foodlinks$getEatenNutrition() {
+        return foodlinks$eatenNutrition;
     }
 
     @Override
