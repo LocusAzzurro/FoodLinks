@@ -3,7 +3,7 @@
 FoodLinks is a Minecraft 1.20.1 Forge mod that grants status effects based on the combination of foods a player has eaten recently. It was written for the **MC Meshi** modpack, where it replaces potion brewing as the source of status effects, but it runs on its own and all of its food-to-effect links are data-driven through item tags and recipes.
 
 - Mod ID: `foodlinks`
-- Version: 0.24
+- Version: 0.28
 - Minecraft 1.20.1, Forge 47.3.0 or newer
 
 ## How it works
@@ -216,7 +216,9 @@ MC Meshi ships this jar as a local mod alongside its other packages.
 
 ## License
 
-All Rights Reserved (as declared in `gradle.properties` / `mods.toml`). The repository has no separate LICENSE file.
+- **Code and data:** GNU AGPL, version 3, with an additional permission to combine it with Minecraft, Forge and other
+  mods. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+- **Textures and models:** [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 
 ## 中文简介
 
