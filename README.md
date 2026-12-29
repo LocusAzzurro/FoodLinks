@@ -3,7 +3,7 @@
 FoodLinks is a Minecraft 1.20.1 Forge mod that grants status effects based on the combination of foods a player has eaten recently. It was written for the **MC Meshi** modpack, where it replaces potion brewing as the source of status effects, but it runs on its own and all of its food-to-effect links are data-driven through item tags and recipes.
 
 - Mod ID: `foodlinks`
-- Version: 0.28
+- Version: 0.29
 - Minecraft 1.20.1, Forge 47.3.0 or newer
 
 ## How it works
@@ -32,11 +32,13 @@ Every 10 seconds (200 ticks), and right after the player eats, the mod checks th
 
 A recipe matches when every one of its ingredients is matched by a different active food. Slots the recipe does not mention can hold anything. Because each food occupies only one slot, a recipe that lists the same tag three times needs three **different** foods from that tag.
 
+When combinations for several levels of one effect match, only the highest level counts. Moving to another level is one change: a rise shows the new level's start message, a drop shows the old level's end message, and the lower level takes over at once. Refreshing or changing Health Boost keeps the player's current health, up to the new maximum.
+
 When an effect starts or stops, the player gets a chat message naming the effect (in the effect's color, struck through when it fades) with a flavor line, for example *"[Speed] Your stride lightens; the road ahead seems shorter."* Flavor lines are translatable per effect (see [Translations](#translations)).
 
 ### Activation ring
 
-When a combination starts, a narrow, pixelated ward of light in the effect's color rises around the player from the feet to the head and fades within 1.5 seconds. Harmful effects sink from head to feet instead. It plays once per activation, not on the 10-second refresh, and in first person it stops below eye level, under the crosshair.
+When a combination starts, a narrow, pixelated ward of light in the effect's color rises around the player from the feet to the head and fades within 1.5 seconds. Harmful effects sink from head to feet instead. It plays once per activation or rise in level, not on the 10-second refresh or a drop to a lower level, and in first person it stops below eye level, under the crosshair.
 
 A soft swell (vanilla's enchanting sound, quiet and pitched up, or down for harmful effects) plays with each ward, on the Players volume slider. A resource pack can change it through `assets/foodlinks/sounds.json` (`ward.rise`, `ward.sink`).
 
@@ -44,20 +46,20 @@ The ring and its sound are client-side: the client works it out from the food li
 
 ### Built-in effectors
 
-The mod ships 23 effector recipes. Each one needs the listed number of foods from its tag:
+The mod ships 37 effector recipes. Each one needs the listed number of foods from its tag:
 
 | Group | Effect | Recipe | Foods needed | Tag |
 | --- | --- | --- | --- | --- |
 | AGI | Speed I / II | `effector_speed_1` / `_2` | 2 / 4 | `foodlinks:speed_effectors` |
 | AGI | Jump Boost I / II | `effector_jump_1` / `_2` | 2 / 4 | `foodlinks:jump_effectors` |
 | AGI | Slowness I / II | `effector_slowness_1` / `_2` | 2 / 4 | `foodlinks:slowness_effectors` |
-| STR | Strength I / II | `effector_strength_1` / `_2` | 3 / 3 | `foodlinks:strength_effectors_1` / `_2` |
+| STR | Strength I to VIII | `effector_strength_1` to `_8` | 3 each | `foodlinks:strength_effectors_1` to `_8` |
 | STR | Weakness I / II | `effector_weakness_1` / `_2` | 3 / 3 | `foodlinks:weakness_effectors_1` / `_2` |
-| STR | Haste I / II | `effector_haste_1` / `_2` | 3 / 3 | `foodlinks:haste_effectors_1` / `_2` |
+| STR | Haste I to III | `effector_haste_1` to `_3` | 3 each | `foodlinks:haste_effectors_1` to `_3` |
 | STR | Mining Fatigue I / II | `effector_fatigue_1` / `_2` | 3 / 3 | `foodlinks:fatigue_effectors_1` / `_2` |
 | DEF | Resistance I / II | `effector_resistance_1` / `_2` | 3 / 3 | `foodlinks:resistance_effectors_1` / `_2` |
-| DEF | Regeneration I / II | `effector_regeneration_1` / `_2` | 3 / 3 | `foodlinks:regeneration_effectors_1` / `_2` |
-| DEF | Health Boost I / II | `effector_health_1` / `_2` | 3 / 3 | `foodlinks:health_effectors_1` / `_2` |
+| DEF | Regeneration I to III | `effector_regeneration_1` to `_3` | 3 each | `foodlinks:regeneration_effectors_1` to `_3` |
+| DEF | Health Boost I to VIII | `effector_health_1` to `_8` | 3 each | `foodlinks:health_effectors_1` to `_8` |
 | UTI | Night Vision | `effector_night_vision` | 3 | `foodlinks:night_vision_effectors` |
 | UTI | Water Breathing | `effector_water_breathing` | 3 | `foodlinks:water_breathing_effectors` |
 | UTI | Fire Resistance | `effector_fire_resistance` | 3 | `foodlinks:fire_resistance_effectors` |
@@ -70,7 +72,7 @@ The four groups (AGI, STR, DEF, UTI) are the four gem columns of the HUD.
 
 Each food sits on a wooden board at the bottom-left, with one gem column per group (AGI, STR, DEF, UTI, always in this order):
 
-- **Gem:** the food gives an effect of that group, in the effect's color (level I and II look the same). A faint ring means nothing in that group.
+- **Gem:** the food gives an effect of that group, in the effect's color (all levels look the same). A faint ring means nothing in that group.
 - **Line:** the gems of a complete combination are joined, and the effect's icon appears above the column. If another gem is in between, the line runs beside the column.
 - **Ring with a red slash:** the food blocks that effect (see [Blockers](#blockers)). Gems of a blocked effect are dimmed; if its combination is complete, the line has a red cut and the icon is slashed.
 - **Two gems in one column:** the food has two effects of that group, or gives one and blocks another (the blocker is on top). Two is the most that is shown.
@@ -143,6 +145,8 @@ Add it to the matching tag, for example `data/foodlinks/tags/items/haste_effecto
   ]
 }
 ```
+
+For effects with numbered tags, nest each level in the one below (`haste_effectors_1` contains `#foodlinks:haste_effectors_2`, and so on), so that a food of a higher level also counts for the lower ones. The HUD reads the `_1` tags, so a food that is not in them, directly or nested, shows no gem.
 
 ### Exclude a food
 
@@ -226,7 +230,7 @@ FoodLinks（食物链接）是 MC Meshi 整合包的自制模组：根据玩家�
 
 - **活跃食物栏**：玩家目前有 3 个活跃食物栏位（扩展栏位的方式仍在开发中），显示在屏幕左下角：每种食物一块木板，四列宝石对应四组效果，组合完成时宝石连线并显示效果图标，带红色斜线的空心宝石表示该食物阻挡此效果，食物下方的小条为剩余充能。吃下的食物进入栏位，获得 `饱食度 × 栏位数` 点充能；重复吃同一种食物会叠加充能，上限为基础值的 2 倍；栏位已满时，充能最少的食物被挤出。
 - **充能消耗**：饥饿值每下降一次，每个食物扣 1 点充能，归零即离开栏位。死亡时清空栏位。
-- **组合触发效果**：栏位中的食物满足某个“效果配方”（`foodlinks:effector` 类型，基于物品标签）时，获得对应状态效果，每 10 秒刷新一次，持续 20 秒。效果开始或消失时，聊天栏会显示带效果名称的提示语。效果开始时，身边还会有一圈对应颜色的像素光环从脚下升到头顶并淡出（负面效果则从头顶降到脚下），并伴有轻柔的音效，仅自己可见可闻。
+- **组合触发效果**：栏位中的食物满足某个“效果配方”（`foodlinks:effector` 类型，基于物品标签）时，获得对应状态效果，每 10 秒刷新一次，持续 20 秒。同一效果有多个等级的组合同时满足时，只有最高等级生效。效果开始或消失时，聊天栏会显示带效果名称的提示语。效果开始时，身边还会有一圈对应颜色的像素光环从脚下升到头顶并淡出（负面效果则从头顶降到脚下），并伴有轻柔的音效，仅自己可见可闻。
 - **阻挡效果**：带有某效果阻挡标签（如 `foodlinks:speed_blockers`）的食物留在栏位中时，食物组合无法触发该效果（所有等级）；已触发的会立即结束，并在聊天栏提示一次。该食物离开栏位后恢复正常。
 - **滋养效果**（农夫乐事）：拥有滋养时饥饿值不会自然下降，因此受到伤害会直接扣除饥饿值（每 `最大生命值 / 20` 点伤害扣 1 点）。拥有烹饪锅的「暴食的馈赠」时，可以把同一种食物吃到 2.5 倍的效果储量（平时为 2 倍），效果结束后多出的储量会保留。安装 AsteorBar 时，滋养期间饥饿条显示为金色，暴食的馈赠期间显示为玫红色；舒适生效时生命条上会有霜白色流光。
 - **自然回血随最大生命值放大**：饱和回血和慢速回血的回复量乘以 `最大生命值 / 20`，生命上限越高，回满所需时间不变。

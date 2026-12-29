@@ -1,0 +1,18 @@
+{
+  "type": "foodlinks:effector",
+  "category": "misc",
+  "items": [
+    {
+      "tag": "foodlinks:health_effectors_4"
+    },
+    {
+      "tag": "foodlinks:health_effectors_4"
+    },
+    {
+      "tag": "foodlinks:health_effectors_4"
+    }
+  ],
+  "result": {
+    "item": "foodlinks:effector_health_4"
+  }
+}

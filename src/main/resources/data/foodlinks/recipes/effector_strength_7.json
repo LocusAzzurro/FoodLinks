@@ -1,0 +1,18 @@
+{
+  "type": "foodlinks:effector",
+  "category": "misc",
+  "items": [
+    {
+      "tag": "foodlinks:strength_effectors_7"
+    },
+    {
+      "tag": "foodlinks:strength_effectors_7"
+    },
+    {
+      "tag": "foodlinks:strength_effectors_7"
+    }
+  ],
+  "result": {
+    "item": "foodlinks:effector_strength_7"
+  }
+}

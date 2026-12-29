@@ -130,12 +130,13 @@ public class ActivationRing {
         if (newItems.isEmpty()) BROKEN_AT.clear();
 
         if (primed) {
-            // Both levels of an effect can start at once; they share one ring
             Set<MobEffect> started = new LinkedHashSet<>();
             for (Item effector : newMatched) {
                 if (matched.contains(effector) || !(effector instanceof EffectorItem effectorItem)) continue;
-                Long brokenAt = BROKEN_AT.get(effector);
-                if (brokenAt != null && ticks - brokenAt <= RESTORE_GRACE) continue;
+                // Dropping to a lower level is no start
+                EffectorItem before = effectorItem.sameEffectIn(matched);
+                if (before != null && before.getAmplifier() > effectorItem.getAmplifier()) continue;
+                if (brokeRecently(effectorItem)) continue;
                 started.add(effectorItem.getIconEffect());
             }
             // From the next tick, so the sound check in onClientTick sees every start
@@ -148,6 +149,15 @@ public class ActivationRing {
         }
         matched = newMatched;
         primed = true;
+    }
+
+    /** Whether a combo of this effect, at this level or a higher one, broke within the restore time. */
+    private static boolean brokeRecently(EffectorItem effector) {
+        for (Map.Entry<Item, Long> broken : BROKEN_AT.entrySet()) {
+            if (ticks - broken.getValue() <= RESTORE_GRACE && broken.getKey() instanceof EffectorItem other
+                    && other.getIconEffect() == effector.getIconEffect() && other.getAmplifier() >= effector.getAmplifier()) return true;
+        }
+        return false;
     }
 
     @SubscribeEvent

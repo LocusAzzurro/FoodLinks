@@ -16,6 +16,8 @@ import java.util.Set;
 /**
  * Effectors whose combos match a list of foods: {@code active} ones give their effect, {@code blocked} ones are held
  * back by a food in the list (see {@link EffectorTags#blockersOf}). Used by the server and by the client's ring.
+ * Foods of a higher level also count for the lower ones, so several levels of an effect can match at once; only the
+ * highest is kept.
  */
 public record EffectorMatch(Set<Item> active, Set<Item> blocked) {
 
@@ -25,9 +27,20 @@ public record EffectorMatch(Set<Item> active, Set<Item> blocked) {
         ItemStack[] stacks = foods.stream().map(Item::getDefaultInstance).toArray(ItemStack[]::new);
         for (EffectorRecipe recipe : level.getRecipeManager().getRecipesFor(RecipeRegistry.EFFECTOR.get(), new SimpleContainer(stacks), level)){
             Item effector = recipe.getResultItem(level.registryAccess()).getItem();
-            (isBlocked(effector, stacks) ? match.blocked : match.active).add(effector);
+            addHighest(isBlocked(effector, stacks) ? match.blocked : match.active, effector);
         }
         return match;
+    }
+
+    private static void addHighest(Set<Item> effectors, Item effector){
+        if (effector instanceof EffectorItem effectorItem){
+            EffectorItem other = effectorItem.sameEffectIn(effectors);
+            if (other != null){
+                if (other.getAmplifier() >= effectorItem.getAmplifier()) return;
+                effectors.remove(other);
+            }
+        }
+        effectors.add(effector);
     }
 
     private static boolean isBlocked(Item effector, ItemStack[] foods){

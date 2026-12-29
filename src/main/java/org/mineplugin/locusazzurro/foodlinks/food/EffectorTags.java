@@ -24,10 +24,17 @@ public class EffectorTags {
     // STR
     public static final TagKey<Item> STRENGTH_EFFECTORS_1 = createTag("strength_effectors_1");
     public static final TagKey<Item> STRENGTH_EFFECTORS_2 = createTag("strength_effectors_2");
+    public static final TagKey<Item> STRENGTH_EFFECTORS_3 = createTag("strength_effectors_3");
+    public static final TagKey<Item> STRENGTH_EFFECTORS_4 = createTag("strength_effectors_4");
+    public static final TagKey<Item> STRENGTH_EFFECTORS_5 = createTag("strength_effectors_5");
+    public static final TagKey<Item> STRENGTH_EFFECTORS_6 = createTag("strength_effectors_6");
+    public static final TagKey<Item> STRENGTH_EFFECTORS_7 = createTag("strength_effectors_7");
+    public static final TagKey<Item> STRENGTH_EFFECTORS_8 = createTag("strength_effectors_8");
     public static final TagKey<Item> WEAKNESS_EFFECTORS_1 = createTag("weakness_effectors_1");
     public static final TagKey<Item> WEAKNESS_EFFECTORS_2 = createTag("weakness_effectors_2");
     public static final TagKey<Item> HASTE_EFFECTORS_1 = createTag("haste_effectors_1");
     public static final TagKey<Item> HASTE_EFFECTORS_2 = createTag("haste_effectors_2");
+    public static final TagKey<Item> HASTE_EFFECTORS_3 = createTag("haste_effectors_3");
     public static final TagKey<Item> FATIGUE_EFFECTORS_1 = createTag("fatigue_effectors_1");
     public static final TagKey<Item> FATIGUE_EFFECTORS_2 = createTag("fatigue_effectors_2");
 
@@ -36,8 +43,15 @@ public class EffectorTags {
     public static final TagKey<Item> RESISTANCE_EFFECTORS_2 = createTag("resistance_effectors_2");
     public static final TagKey<Item> REGENERATION_EFFECTORS_1 = createTag("regeneration_effectors_1");
     public static final TagKey<Item> REGENERATION_EFFECTORS_2 = createTag("regeneration_effectors_2");
+    public static final TagKey<Item> REGENERATION_EFFECTORS_3 = createTag("regeneration_effectors_3");
     public static final TagKey<Item> HEALTH_EFFECTORS_1 = createTag("health_effectors_1");
     public static final TagKey<Item> HEALTH_EFFECTORS_2 = createTag("health_effectors_2");
+    public static final TagKey<Item> HEALTH_EFFECTORS_3 = createTag("health_effectors_3");
+    public static final TagKey<Item> HEALTH_EFFECTORS_4 = createTag("health_effectors_4");
+    public static final TagKey<Item> HEALTH_EFFECTORS_5 = createTag("health_effectors_5");
+    public static final TagKey<Item> HEALTH_EFFECTORS_6 = createTag("health_effectors_6");
+    public static final TagKey<Item> HEALTH_EFFECTORS_7 = createTag("health_effectors_7");
+    public static final TagKey<Item> HEALTH_EFFECTORS_8 = createTag("health_effectors_8");
 
     // UTI
     public static final TagKey<Item> NIGHT_VISION_EFFECTORS = createTag("night_vision_effectors");

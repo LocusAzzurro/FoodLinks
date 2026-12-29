@@ -193,19 +193,30 @@ public class PlayerActiveFoods {
 
             EffectorMatch match = EffectorMatch.of(foods.stream().map(ActiveFoodEntry::getFoodItem).toList(), level);
 
-            // One message per effect that stops, gets blocked or starts, naming the effect (see EffectorItem.getMessage)
+            // Vanilla takes Health Boost's modifier off and puts it back on every refresh or level change, which cuts
+            // health down to the max without the boost; given back below
+            float health = player.getHealth();
+
+            // One message per effect that stops, gets blocked or starts, naming the effect (see EffectorItem.getMessage).
+            // A new level counts as a start if it is higher, and as the old level stopping if it is lower
             for (Item effect : activeEffects){
-                if (!match.active().contains(effect) && !match.blocked().contains(effect) && effect instanceof EffectorItem effectorItem)
-                    player.sendSystemMessage(effectorItem.getMessage(false));
+                if (!(effect instanceof EffectorItem effectorItem) || effectorItem.sameEffectIn(match.blocked()) != null) continue;
+                EffectorItem now = effectorItem.sameEffectIn(match.active());
+                if (now != null && now.getAmplifier() >= effectorItem.getAmplifier()) continue;
+                player.sendSystemMessage(effectorItem.getMessage(false));
+                // The lower level takes over at once instead of waiting behind the higher one
+                if (now != null) effectorItem.endEffect(player);
             }
             for (Item effect : match.blocked()){
                 if (!(effect instanceof EffectorItem effectorItem)) continue;
-                if (!blockedEffects.contains(effect)) player.sendSystemMessage(effectorItem.getBlockedMessage());
+                if (effectorItem.sameEffectIn(blockedEffects) == null) player.sendSystemMessage(effectorItem.getBlockedMessage());
                 // A blocked effect ends at once instead of running out
-                if (activeEffects.contains(effect)) effectorItem.endEffect(player);
+                if (effectorItem.sameEffectIn(activeEffects) != null) effectorItem.endEffect(player);
             }
             for (Item effect : match.active()){
-                if (!activeEffects.contains(effect) && effect instanceof EffectorItem effectorItem)
+                if (!(effect instanceof EffectorItem effectorItem)) continue;
+                EffectorItem before = effectorItem.sameEffectIn(activeEffects);
+                if (before == null || before.getAmplifier() < effectorItem.getAmplifier())
                     player.sendSystemMessage(effectorItem.getMessage(true));
             }
 
@@ -215,6 +226,8 @@ public class PlayerActiveFoods {
             this.activeEffects.forEach(effect -> {
                 if (effect instanceof EffectorItem effectorItem) effectorItem.applyEffect(player);
             });
+            // setHealth stops at the current max, so a lower or ended boost still takes its share
+            if (player.getHealth() < health) player.setHealth(health);
             this.lastEffectTick = level.getGameTime();
         }
     }

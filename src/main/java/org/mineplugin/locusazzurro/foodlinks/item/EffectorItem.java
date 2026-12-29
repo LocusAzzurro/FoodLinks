@@ -10,6 +10,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.registries.ForgeRegistries;
 
+import javax.annotation.Nullable;
+import java.util.Collection;
 import java.util.Objects;
 import java.util.function.Consumer;
 
@@ -49,18 +51,33 @@ public class EffectorItem extends Item {
         return iconEffect;
     }
 
+    /** The level of the effect this item gives, minus one. */
+    public int getAmplifier(){
+        return iconAmplifier;
+    }
+
+    /** The effector of this item's effect in a set that has one per effect (see EffectorMatch), at any level, or null. */
+    @Nullable
+    public EffectorItem sameEffectIn(Collection<Item> effectors){
+        for (Item item : effectors){
+            if (item instanceof EffectorItem effector && effector.iconEffect == iconEffect) return effector;
+        }
+        return null;
+    }
+
     /** The effect's name with its level, in the effect's own color (also used by {@code /foodlinks inspect}). */
     public MutableComponent getEffectName(){
         MutableComponent name = Component.translatable(iconEffect.getDescriptionId());
-        // Vanilla style: no numeral for level I, "II" and up from potion.potency.<amplifier>
-        if (iconAmplifier > 0) name.append(" ").append(Component.translatable("potion.potency." + iconAmplifier));
+        // Vanilla style: no numeral for level I. The numerals are the ones of the inventory's effect list, as
+        // potion.potency.<amplifier> ends at VI
+        if (iconAmplifier > 0) name.append(" ").append(Component.translatable("enchantment.level." + (iconAmplifier + 1)));
         return name.withStyle(style -> style.withColor(iconEffect.getColor()).withItalic(false));
     }
 
     /**
      * Chat message for when this effector's combo starts ({@code apply}) or stops matching.
      * The flavor line is looked up per effect, as {@code foodlinks.message.<apply|fade>.<namespace>.<path>}
-     * (for example {@code foodlinks.message.apply.minecraft.speed}), so both levels of an effect share one line.
+     * (for example {@code foodlinks.message.apply.minecraft.speed}), so all levels of an effect share one line.
      * Its {@code %s} is the effect name, drawn in the effect's own color (struck through when fading);
      * the line itself is gray italic. Effects without a line of their own fall back to a generic English one.
      */

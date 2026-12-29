@@ -34,7 +34,7 @@ public final class EffectorGroups {
         add(AGI, MobEffects.MOVEMENT_SPEED, EffectorTags.SPEED_EFFECTORS, 0xFF33EBFF);
         add(AGI, MobEffects.JUMP, EffectorTags.JUMP_EFFECTORS, 0xFFFDFF84);
         add(AGI, MobEffects.MOVEMENT_SLOWDOWN, EffectorTags.SLOWNESS_EFFECTORS, 0xFF8BAFE0);
-        // Level 2 foods are in the level 1 tags as well
+        // Foods of higher levels are in the level 1 tags as well
         add(STR, MobEffects.DAMAGE_BOOST, EffectorTags.STRENGTH_EFFECTORS_1, 0xFFFFD700);
         add(STR, MobEffects.WEAKNESS, EffectorTags.WEAKNESS_EFFECTORS_1, 0xFF8A928A);
         add(STR, MobEffects.DIG_SPEED, EffectorTags.HASTE_EFFECTORS_1, 0xFFD9C043);

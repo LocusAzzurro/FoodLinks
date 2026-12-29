@@ -11,7 +11,7 @@ Persona, communication style and pack-wide rules live in the modpack instance's 
 | `FoodLinks.java` | `MODID = "foodlinks"`; registers items, recipe type, serializer |
 | `food/PlayerActiveFoods.java` | The player capability **and** its Forge event handlers (eat, player tick, damage, join). Charges, slots, effect checks, NBT |
 | `food/ActiveFoodEntry.java` | One slot: item + charges; sorts by charges |
-| `food/EffectorMatch.java` | Matches a food list against the effector recipes and splits the result into active and blocked effectors; shared by `tickEffects` and the client's `ActivationRing` |
+| `food/EffectorMatch.java` | Matches a food list against the effector recipes and splits the result into active and blocked effectors, only the highest level of each effect; shared by `tickEffects` and the client's `ActivationRing` |
 | `food/EffectorTags.java` | All `foodlinks:*_effectors*` tag keys and `effector_skip` |
 | `food/WholeFoods.java` | Piece → whole food and its full nutrition, from `data/*/same_food/*.json` (server reload listener; the client map stays empty on a dedicated server) |
 | `capability/PlayerActiveFoodsProvider.java` | Capability provider / NBT serializer |
@@ -21,7 +21,7 @@ Persona, communication style and pack-wide rules live in the modpack instance's 
 | `item/EffectorItem.java` | Effector outputs: applies effect (20 s, ambient), icon effect, chat message keys |
 | `item/ClearFoodListItem.java` | `clear_slots` debug item |
 | `command/FoodLinksCommand.java` | Debug command `/foodlinks inspect [player]` (permission 2): slots sorted by charges with `charges / cap (base chargeValue)` and an `overstuffed` mark above 2x, effects active at the last check (`EffectorItem.getEffectName`), hunger/saturation, Nourishment + `pendingDamage`, Gnaw's Gift. Plain English output (dev tool, no lang keys) |
-| `registry/ItemRegistry.java` | All items (`clear_slots`, `wildcard`, 23 effectors) |
+| `registry/ItemRegistry.java` | All items (`clear_slots`, `wildcard`, 37 effectors) |
 | `registry/RecipeRegistry.java` | The `foodlinks:effector` recipe type and serializer |
 | `mixin/FoodDataMixin.java` | Redirects both `Player.heal` calls in `FoodData.tick` |
 | `mixin/ServerPlayerGameModeMixin.java`, `mixin/FoodDataEatMixin.java` | Placed foods: watch the whole `useItemOn` call and note whether `FoodData.eat` ran, and with which item (`food/FoodEatTracker.java` is the interface on `FoodData`) |
@@ -40,6 +40,7 @@ Persona, communication style and pack-wide rules live in the modpack instance's 
 - Placed foods (server only): after a block click, if the player was fed (`eat` ran, or the food level rose) and no item use event counted it already (`eatEvents`; Farmer's Delight pies fire one), the food is added like a normal eat. The item is the one passed to `eat`, else the block's entry in SOL Carrot Cake Counter's `foodList`; unlisted `CakeBlock`/`CandleCakeBlock` blocks use the `minecraft:cake` entry (Amendments swaps in its own cake on the first bite). A listed item can be the whole dish, so the charge added is the nutrition passed to `eat` × `slotCount`, at most the item's own charge value (the cap stays 2× the item's). No item found: nothing is added. Cutting with a knife does not feed the player, so it does not count.
 - Drain: in `PlayerTickEvent` (END), if `lastFoodLevel > foodLevel`, every entry loses 1; `<= 0` removes it.
 - Effect check: on eat and every 200 ticks (`lastEffectTick`). Recipes matched against the slotted items; each result `EffectorItem` applies `MobEffectInstance(effect, 400, amp, true, true)`. Chat message per effect that starts/stops: key `foodlinks.message.<apply|fade>.<ns>.<path>`, fallback English.
+- Levels: tags nest, so a level VIII link also matches I to VII; `EffectorMatch` keeps the highest per icon effect. `tickEffects` compares with the last check by effect: rise = apply message, drop = fade message of the old level plus `endEffect`, so the lower level does not wait as vanilla's hidden effect. Numerals come from `enchantment.level.<n>` (`potion.potency` ends at VI).
 - Blockers: an effector whose icon effect has a food in its `foodlinks:<effect>_blockers` tag in the list is blocked (`EffectorTags.blockersOf`, one tag per effect for all levels). `blockedEffects` is saved in NBT so the `foodlinks.message.blocked` line shows once. An effect that was active when it got blocked is removed if it is ambient (effectors are, mobs and arrows are not). Effects without a tag in `BLOCKERS` cannot be blocked; add new effects there. No packet: the client has the tags and the list.
 - Nourishment (`farmersdelight:nourishment`, looked up by ID, soft dep): `LivingDamageEvent` at `LOWEST`; `damagePerHunger = max(1, maxHP / 20)`; `pendingDamage` accumulates (not saved); hunger loss capped at current food level; set via `setFoodLevel` (so the tick check does not see it) and charges ticked by the same amount directly.
 - Regen mixin: `if (maxHealth > 20) heal *= maxHealth / 20`. Exhaustion untouched; other heals untouched.
@@ -49,7 +50,7 @@ Persona, communication style and pack-wide rules live in the modpack instance's 
 
 - JDK 17 is required; newer JDKs fail with this ForgeGradle setup. If the default `java` is not 17, set `JAVA_HOME` to a JDK 17 before running Gradle (the local path is in `CLAUDE.local.md`):
   `$env:JAVA_HOME = "<path to JDK 17>"; .\gradlew.bat build`
-- Bump `mod_version` in `gradle.properties` for every shipped change (one bump per commit so far; currently 0.28).
+- Bump `mod_version` in `gradle.properties` for every shipped change (one bump per commit so far; currently 0.29).
 - Output: `build/libs/food_links-1.20.1-<version>.jar` (Gradle `mod_id` = `food_links`, used only for the jar name).
 - Deploy: the built jar replaces the previous FoodLinks jar in the modpack instance (keep only one). The exact folder, mod-list row and commit rules are in `CLAUDE.local.md`; the jar swap is committed in the instance repo, separately from this one.
 - Datagen: `.\gradlew.bat runData` → `src/generated/resources/` (committed). The data run passes `--mod foodlinks` explicitly in `build.gradle`.
@@ -63,6 +64,7 @@ Persona, communication style and pack-wide rules live in the modpack instance's 
 - **`Set.copyOf` is immutable.** `activeEffects` must stay a `HashSet`; storing `Set.copyOf(...)` made `clearEffects()` throw on `clear_slots` (fixed in 0.11).
 - **Effector item icons need the blocks atlas.** Item models referencing `minecraft:mob_effect/<id>` only render because `assets/minecraft/atlases/blocks.json` adds the `mob_effect/` directory source. Remove it and effectors show the missing texture.
 - **Items without a texture get no model from datagen** and show the missing-model icon; give every new item a texture or a vanilla icon in `ModItemModelProvider`.
+- **Health Boost cuts health on every refresh.** Vanilla's `onEffectUpdated` removes and re-adds the modifier, and `HealthBoostMobEffect` clamps health to the unboosted max in between. `tickEffects` saves the health first and gives it back (fixed in 0.29; before, a boosted player dropped to the base max every 10 s).
 - **`require = 2` on the heal redirect.** `FoodData.tick` has exactly two `Player.heal` calls (saturation regen and slow regen). The `require` makes loading fail loudly if a mapping or other mod changes that, instead of silently scaling only one.
 - Regen scaling used to be a `LivingHealEvent` handler, which also scaled the Regeneration effect and doubled exhaustion. Keep it in the mixin.
 - Built-in Speed/Jump/Slowness `_2` recipes need 4 foods. That is intended for later slot counts (WIP), not a bug; they cannot match until slot unlocks exist.
