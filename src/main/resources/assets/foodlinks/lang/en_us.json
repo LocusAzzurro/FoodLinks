@@ -27,6 +27,17 @@
   "foodlinks.message.fade.minecraft.water_breathing": "[%s] Your lungs long for air once more.",
   "foodlinks.message.fade.minecraft.fire_resistance": "[%s] The spicy heat fades; mind the fire.",
 
+  "foodlinks.message.drop.minecraft.speed": "[%s] Your stride shortens, but there is still wind in it.",
+  "foodlinks.message.drop.minecraft.jump_boost": "[%s] Your leap lowers, but your feet stay light.",
+  "foodlinks.message.drop.minecraft.slowness": "[%s] The meal sits easier, though your steps still drag.",
+  "foodlinks.message.drop.minecraft.strength": "[%s] The fire in your arms dims, but the embers stay warm.",
+  "foodlinks.message.drop.minecraft.weakness": "[%s] The languor eases, though your arms are not yet your own.",
+  "foodlinks.message.drop.minecraft.haste": "[%s] Your hands slow a little, still quick for the work.",
+  "foodlinks.message.drop.minecraft.mining_fatigue": "[%s] Your fingers loosen, though the pick is still heavy.",
+  "foodlinks.message.drop.minecraft.resistance": "[%s] The warmth in your bones thins, but still guards you.",
+  "foodlinks.message.drop.minecraft.regeneration": "[%s] The mending slows, but your wounds still close.",
+  "foodlinks.message.drop.minecraft.health_boost": "[%s] Your heartbeat eases, but still runs strong.",
+
   "foodlinks.message.blocked": "[%s] Something you ate holds it back.",
 
   "item.foodlinks.effector_speed_1": "Activates: Speed I",

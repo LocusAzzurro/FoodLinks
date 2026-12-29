@@ -198,12 +198,12 @@ public class PlayerActiveFoods {
             float health = player.getHealth();
 
             // One message per effect that stops, gets blocked or starts, naming the effect (see EffectorItem.getMessage).
-            // A new level counts as a start if it is higher, and as the old level stopping if it is lower
+            // A higher level counts as a start; a lower one has its own message, naming both levels
             for (Item effect : activeEffects){
                 if (!(effect instanceof EffectorItem effectorItem) || effectorItem.sameEffectIn(match.blocked()) != null) continue;
                 EffectorItem now = effectorItem.sameEffectIn(match.active());
                 if (now != null && now.getAmplifier() >= effectorItem.getAmplifier()) continue;
-                player.sendSystemMessage(effectorItem.getMessage(false));
+                player.sendSystemMessage(now == null ? effectorItem.getMessage(false) : effectorItem.getDropMessage(now));
                 // The lower level takes over at once instead of waiting behind the higher one
                 if (now != null) effectorItem.endEffect(player);
             }

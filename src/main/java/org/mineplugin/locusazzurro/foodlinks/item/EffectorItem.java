@@ -70,8 +70,25 @@ public class EffectorItem extends Item {
         MutableComponent name = Component.translatable(iconEffect.getDescriptionId());
         // Vanilla style: no numeral for level I. The numerals are the ones of the inventory's effect list, as
         // potion.potency.<amplifier> ends at VI
-        if (iconAmplifier > 0) name.append(" ").append(Component.translatable("enchantment.level." + (iconAmplifier + 1)));
+        if (iconAmplifier > 0) name.append(" ").append(getLevelNumeral());
         return name.withStyle(style -> style.withColor(iconEffect.getColor()).withItalic(false));
+    }
+
+    private MutableComponent getLevelNumeral(){
+        return Component.translatable("enchantment.level." + (iconAmplifier + 1));
+    }
+
+    /**
+     * Chat message for when this effector's effect drops to a lower level but goes on, naming both levels ("Strength III → II").
+     * The flavor line is {@code foodlinks.message.drop.<namespace>.<path>}, with a generic English fallback.
+     */
+    public Component getDropMessage(EffectorItem lower){
+        ResourceLocation effectId = Objects.requireNonNull(ForgeRegistries.MOB_EFFECTS.getKey(iconEffect));
+        // Unlike getEffectName, level I gets its numeral here
+        MutableComponent name = getEffectName().append(" → ").append(lower.getLevelNumeral());
+        String key = "foodlinks.message.drop." + effectId.getNamespace() + "." + effectId.getPath();
+        return Component.translatableWithFallback(key, "[%s] You feel some aura weaken, but it stays with you...", name)
+                .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC);
     }
 
     /**

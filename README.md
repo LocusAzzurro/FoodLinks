@@ -3,7 +3,7 @@
 FoodLinks is a Minecraft 1.20.1 Forge mod that grants status effects based on the combination of foods a player has eaten recently. It was written for the **MC Meshi** modpack, where it replaces potion brewing as the source of status effects, but it runs on its own and all of its food-to-effect links are data-driven through item tags and recipes.
 
 - Mod ID: `foodlinks`
-- Version: 0.29
+- Version: 0.30
 - Minecraft 1.20.1, Forge 47.3.0 or newer
 
 ## How it works
@@ -32,7 +32,7 @@ Every 10 seconds (200 ticks), and right after the player eats, the mod checks th
 
 A recipe matches when every one of its ingredients is matched by a different active food. Slots the recipe does not mention can hold anything. Because each food occupies only one slot, a recipe that lists the same tag three times needs three **different** foods from that tag.
 
-When combinations for several levels of one effect match, only the highest level counts. Moving to another level is one change: a rise shows the new level's start message, a drop shows the old level's end message, and the lower level takes over at once. Refreshing or changing Health Boost keeps the player's current health, up to the new maximum.
+When combinations for several levels of one effect match, only the highest level counts. Moving to another level is one change: a rise shows the new level's start message, a drop shows a message naming both levels, for example *"[Strength III → II] The fire in your arms dims, but the embers stay warm."*, and the lower level takes over at once. The end message only appears when the effect really stops. Refreshing or changing Health Boost keeps the player's current health, up to the new maximum.
 
 When an effect starts or stops, the player gets a chat message naming the effect (in the effect's color, struck through when it fades) with a flavor line, for example *"[Speed] Your stride lightens; the road ahead seems shorter."* Flavor lines are translatable per effect (see [Translations](#translations)).
 
@@ -194,7 +194,7 @@ New effects need new effector items, which means code (`ItemRegistry`).
 ### Translations
 
 - Item names: `item.foodlinks.effector_<name>` (shown in recipe viewers).
-- Chat lines: `foodlinks.message.apply.<namespace>.<path>` and `foodlinks.message.fade.<namespace>.<path>`, keyed by the effect's registry ID, for example `foodlinks.message.apply.minecraft.speed`. `%s` is replaced by the colored effect name. Effects without a line fall back to a generic English message.
+- Chat lines: `foodlinks.message.apply.<namespace>.<path>`, `foodlinks.message.fade.<namespace>.<path>` and `foodlinks.message.drop.<namespace>.<path>` (the effect goes on at a lower level; `%s` holds both levels), keyed by the effect's registry ID, for example `foodlinks.message.apply.minecraft.speed`. `%s` is replaced by the colored effect name. Effects without a line fall back to a generic English message.
 
 The mod ships `en_us` and `zh_cn`.
 

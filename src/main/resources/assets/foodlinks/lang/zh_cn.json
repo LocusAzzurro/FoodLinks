@@ -27,6 +27,17 @@
   "foodlinks.message.fade.minecraft.water_breathing": "「%s」海的气息散去，又该换气了。",
   "foodlinks.message.fade.minecraft.fire_resistance": "「%s」辛辣热力消退，当心火焰。",
 
+  "foodlinks.message.drop.minecraft.speed": "「%s」脚步慢了些，余劲仍在。",
+  "foodlinks.message.drop.minecraft.jump_boost": "「%s」跳得低了些，双脚仍然轻盈。",
+  "foodlinks.message.drop.minecraft.slowness": "「%s」腹中松快了些，脚步仍有些沉。",
+  "foodlinks.message.drop.minecraft.strength": "「%s」臂中热力稍退，余温仍在。",
+  "foodlinks.message.drop.minecraft.weakness": "「%s」慵懒淡了些，双臂仍使不上全力。",
+  "foodlinks.message.drop.minecraft.haste": "「%s」手上慢了半拍，干活仍算麻利。",
+  "foodlinks.message.drop.minecraft.mining_fatigue": "「%s」手指松快了些，挥镐仍有点费劲。",
+  "foodlinks.message.drop.minecraft.resistance": "「%s」骨中的暖意薄了一层，仍护着身子。",
+  "foodlinks.message.drop.minecraft.regeneration": "「%s」滋养之力缓了下来，伤口仍在愈合。",
+  "foodlinks.message.drop.minecraft.health_boost": "「%s」心跳缓了几分，气血仍足。",
+
   "foodlinks.message.blocked": "「%s」被食物栏里的某样食物压住了。",
 
   "item.foodlinks.effector_speed_1": "激活：迅捷 I",
