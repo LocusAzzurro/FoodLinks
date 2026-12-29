@@ -70,6 +70,8 @@ Persona, communication style and pack-wide rules live in the modpack instance's 
 ## Conventions
 
 - Commits: `type(scope): description`, lowercase; scope is the pack block, usually `core_foodlinks` (`core_no_brewing` for brewing). Mention the new version in the body. Local commits only; never push unless asked.
-- Trailer: `Co-Authored-By: Saji (<model marketing name>) <noreply@anthropic.com>`, per the instance `CLAUDE.md`.
+- Trailer: Claude signs `Co-Authored-By: Saji (<model marketing name>) <noreply@anthropic.com>`, per the instance
+  `CLAUDE.md`; Codex signs `Co-Authored-By: Salt (<model marketing name>) <noreply@openai.com>`, per the instance
+  `AGENTS.md`.
 - Lang changes go in both `en_us.json` and `zh_cn.json` (Chinese is the player-facing language).
 - Keep `README.md` in sync when behaviour or formulas change.
